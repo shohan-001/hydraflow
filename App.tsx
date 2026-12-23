@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { BlurTargetView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -92,6 +93,20 @@ const AppShell: React.FC = () => {
             {activeTab === 'settings' && <SettingsScreen />}
           </View>
         </SafeAreaView>
+
+        <LinearGradient
+          pointerEvents="none"
+          colors={[
+            theme.isDark ? 'rgba(6, 17, 31, 0)' : 'rgba(224, 242, 247, 0)',
+            theme.isDark ? 'rgba(6, 17, 31, 0.88)' : 'rgba(224, 242, 247, 0.92)',
+            theme.backdropGradEnd,
+          ]}
+          locations={[0, 0.55, 1]}
+          style={[
+            styles.bottomScrim,
+            { height: Math.max(insets.bottom, 12) + 92 },
+          ]}
+        />
 
         <View
           pointerEvents="box-none"
@@ -177,6 +192,12 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textSecondary,
       letterSpacing: -0.1,
     },
+    bottomScrim: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+    },
     floatingDockWrap: {
       position: 'absolute',
       left: 20,
@@ -185,9 +206,12 @@ const createStyles = (theme: ThemeColors) =>
     },
     floatingDock: {
       width: '100%',
-      shadowOpacity: theme.isDark ? 0.45 : 0.14,
-      shadowRadius: 24,
-      elevation: 10,
+      ...(Platform.OS === 'ios'
+        ? {
+            shadowOpacity: theme.isDark ? 0.45 : 0.14,
+            shadowRadius: 24,
+          }
+        : { elevation: 0 }),
     },
     tabBar: {
       flexDirection: 'row',

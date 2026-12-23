@@ -882,11 +882,14 @@ const createStyles = (theme: ThemeColors) =>
       borderColor: theme.glassBorder,
       padding: 16,
       gap: 14,
-      shadowColor: theme.isDark ? '#000000' : '#0B3560',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: theme.isDark ? 0.34 : 0.08,
-      shadowRadius: 20,
-      elevation: 3,
+      ...(Platform.OS === 'ios'
+        ? {
+            shadowColor: theme.isDark ? '#000000' : '#0B3560',
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: theme.isDark ? 0.34 : 0.08,
+            shadowRadius: 20,
+          }
+        : { elevation: 0 }),
     },
     cardTitleRow: {
       flexDirection: 'row',
@@ -920,7 +923,12 @@ const createStyles = (theme: ThemeColors) =>
     },
     themeRow: {
       flexDirection: 'row',
-      gap: 8,
+      gap: 6,
+      backgroundColor: theme.isDark
+        ? 'rgba(255, 255, 255, 0.05)'
+        : 'rgba(11, 22, 40, 0.045)',
+      padding: 4,
+      borderRadius: RADII.md + 2,
     },
     themeChip: {
       flex: 1,
@@ -928,15 +936,12 @@ const createStyles = (theme: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      paddingVertical: 10,
-      borderRadius: RADII.md,
-      backgroundColor: theme.surfaceSoft,
-      borderWidth: 1,
-      borderColor: theme.border,
+      paddingVertical: 9,
+      borderRadius: RADII.md - 2,
+      backgroundColor: 'transparent',
     },
     themeChipActive: {
       backgroundColor: theme.oceanPrimary,
-      borderColor: theme.oceanPrimary,
     },
     themeChipText: {
       fontSize: 13,
@@ -969,10 +974,10 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 10,
-      backgroundColor: theme.background,
+      backgroundColor: theme.surfaceSoft,
       borderRadius: RADII.md,
       borderWidth: 1,
-      borderColor: theme.borderSubtle,
+      borderColor: theme.border,
       padding: 12,
     },
     messageBodyCol: {
@@ -998,7 +1003,9 @@ const createStyles = (theme: ThemeColors) =>
       width: 30,
       height: 30,
       borderRadius: 9,
-      backgroundColor: theme.surfaceSoft,
+      backgroundColor: theme.isDark
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(11, 22, 40, 0.05)',
       alignItems: 'center',
       justifyContent: 'center',
     },

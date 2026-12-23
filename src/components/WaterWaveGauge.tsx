@@ -314,15 +314,18 @@ const createStyles = (theme: ThemeColors) =>
     vessel: {
       backgroundColor: theme.vesselBg,
       overflow: 'hidden',
-      borderWidth: 1,
+      borderWidth: 1.25,
       borderColor: theme.vesselBorder,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: '#000000',
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: theme.isDark ? 0.35 : 0.06,
-      shadowRadius: 24,
-      elevation: 4,
+      ...(Platform.OS === 'ios'
+        ? {
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 10 },
+            shadowOpacity: theme.isDark ? 0.35 : 0.06,
+            shadowRadius: 24,
+          }
+        : { elevation: 0 }),
     },
     waveLayer: {
       position: 'absolute',

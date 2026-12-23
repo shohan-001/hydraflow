@@ -130,8 +130,14 @@ export const GlassSurface: React.FC<GlassSurfaceProps> = ({
           borderRadius,
           borderColor: theme.glassBorder,
           backgroundColor: fill,
-          shadowColor: theme.isDark ? '#000000' : '#0B3560',
-          shadowOpacity: theme.isDark ? 0.36 : 0.08,
+          ...(Platform.OS === 'ios'
+            ? {
+                shadowColor: theme.isDark ? '#000000' : '#0B3560',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: theme.isDark ? 0.32 : 0.08,
+                shadowRadius: 20,
+              }
+            : {}),
         },
         style,
       ]}
@@ -161,8 +167,6 @@ const styles = StyleSheet.create({
   outer: {
     overflow: 'hidden',
     borderWidth: 1,
-    shadowOffset: { width: 0, height: 8 },
-    shadowRadius: 20,
-    elevation: 3,
+    elevation: 0,
   },
 });
