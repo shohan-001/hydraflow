@@ -1,23 +1,37 @@
 {
   "expo": {
-    "name": "hydraflow",
+    "name": "HydraFlow",
     "slug": "hydraflow",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#E0F2FE"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hydraflow.app"
     },
     "android": {
+      "package": "com.hydraflow.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E0F2FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#0284C7",
+          "defaultChannel": "hydration-reminders"
+        }
+      ]
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     }
