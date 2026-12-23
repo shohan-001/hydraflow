@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { BlurTargetView } from 'expo-blur';
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -17,6 +19,11 @@ import { HydrationProvider, useHydration } from './src/context/HydrationContext'
 import { TodayScreen } from './src/screens/TodayScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import {
+  AmbientBackdrop,
+  GlassBlurTargetContext,
+  GlassSurface,
+} from './src/components/GlassSurface';
 import { ThemeColors } from './src/theme/colors';
 
 type TabKey = 'today' | 'history' | 'settings';
@@ -46,11 +53,13 @@ const AppShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const { isLoaded, isDark, theme } = useHydration();
   const insets = useSafeAreaInsets();
+  const blurTargetRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   if (!isLoaded) {
     return (
       <View style={styles.loadingContainer}>
+        <AmbientBackdrop theme={theme} />
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <ActivityIndicator size="large" color={theme.oceanPrimary} />
         <Text style={styles.loadingText}>Preparing HydraFlow…</Text>
@@ -59,54 +68,77 @@ const AppShell: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.root} edges={['top']}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={styles.content}>
-        {activeTab === 'today' && <TodayScreen />}
-        {activeTab === 'history' && <HistoryScreen />}
-        {activeTab === 'settings' && <SettingsScreen />}
-      </View>
+    <GlassBlurTargetContext.Provider value={blurTargetRef}>
+      <View style={styles.root}>
+        {Platform.OS === 'web' ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <AmbientBackdrop theme={theme} />
+          </View>
+        ) : (
+          <BlurTargetView
+            ref={blurTargetRef}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
+            <AmbientBackdrop theme={theme} />
+          </BlurTargetView>
+        )}
 
-      <View
-        style={[
-          styles.tabBar,
-          { paddingBottom: Math.max(insets.bottom, 10) },
-        ]}
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
-              style={({ pressed }) => [
-                styles.tabItem,
-                pressed && { opacity: 0.7 },
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-            >
-              <View
-                style={[
-                  styles.tabIndicator,
-                  isActive && styles.tabIndicatorActive,
-                ]}
-              />
-              <Ionicons
-                name={isActive ? tab.activeIcon : tab.icon}
-                size={22}
-                color={isActive ? theme.oceanPrimary : theme.textMuted}
-              />
-              <Text
-                style={[styles.tabLabel, isActive && styles.tabLabelActive]}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+        <SafeAreaView style={styles.safeArea} edges={['top']}>
+          <StatusBar style={isDark ? 'light' : 'dark'} />
+          <View style={styles.content}>
+            {activeTab === 'today' && <TodayScreen />}
+            {activeTab === 'history' && <HistoryScreen />}
+            {activeTab === 'settings' && <SettingsScreen />}
+          </View>
+        </SafeAreaView>
+
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.floatingDockWrap,
+            { bottom: Math.max(insets.bottom, 12) + 4 },
+          ]}
+        >
+          <GlassSurface
+            theme={theme}
+            strong
+            intensity={theme.isDark ? 48 : 56}
+            borderRadius={28}
+            style={styles.floatingDock}
+            contentStyle={styles.tabBar}
+          >
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setActiveTab(tab.key)}
+                  style={({ pressed }) => [
+                    styles.tabItem,
+                    isActive && styles.tabItemActive,
+                    pressed && { opacity: 0.72 },
+                  ]}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isActive }}
+                >
+                  <Ionicons
+                    name={isActive ? tab.activeIcon : tab.icon}
+                    size={21}
+                    color={isActive ? theme.oceanPrimary : theme.textMuted}
+                  />
+                  <Text
+                    style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </GlassSurface>
+        </View>
       </View>
-    </SafeAreaView>
+    </GlassBlurTargetContext.Provider>
   );
 };
 
@@ -126,6 +158,9 @@ const createStyles = (theme: ThemeColors) =>
       flex: 1,
       backgroundColor: theme.background,
     },
+    safeArea: {
+      flex: 1,
+    },
     content: {
       flex: 1,
     },
@@ -142,29 +177,34 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textSecondary,
       letterSpacing: -0.1,
     },
+    floatingDockWrap: {
+      position: 'absolute',
+      left: 20,
+      right: 20,
+      alignItems: 'center',
+    },
+    floatingDock: {
+      width: '100%',
+      shadowOpacity: theme.isDark ? 0.45 : 0.14,
+      shadowRadius: 24,
+      elevation: 10,
+    },
     tabBar: {
       flexDirection: 'row',
-      backgroundColor: theme.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.border,
-      paddingTop: 6,
-      paddingHorizontal: 16,
+      paddingVertical: 7,
+      paddingHorizontal: 8,
+      gap: 4,
     },
     tabItem: {
       flex: 1,
       alignItems: 'center',
-      gap: 4,
-      paddingTop: 2,
+      justifyContent: 'center',
+      paddingVertical: 7,
+      borderRadius: 22,
+      gap: 3,
     },
-    tabIndicator: {
-      width: 22,
-      height: 3,
-      borderRadius: 999,
-      backgroundColor: 'transparent',
-      marginBottom: 4,
-    },
-    tabIndicatorActive: {
-      backgroundColor: theme.oceanPrimary,
+    tabItemActive: {
+      backgroundColor: theme.surfaceTint,
     },
     tabLabel: {
       fontSize: 11,
@@ -173,7 +213,7 @@ const createStyles = (theme: ThemeColors) =>
       letterSpacing: 0.1,
     },
     tabLabelActive: {
-      color: theme.textPrimary,
+      color: theme.oceanDeep,
       fontWeight: '700',
     },
   });

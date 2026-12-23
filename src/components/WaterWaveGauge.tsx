@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Circle,
   Defs,
@@ -7,6 +9,7 @@ import Svg, {
   Path,
   Stop,
 } from 'react-native-svg';
+import { useGlassBlurTarget } from './GlassSurface';
 import { ThemeColors } from '../theme/colors';
 import { VolumeUnit } from '../types/hydration';
 import { formatVolume } from '../utils/hydrationMath';
@@ -55,6 +58,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
   size = 244,
 }) => {
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const blurTarget = useGlassBlurTarget();
   const safeGoal = Math.max(500, goalMl);
   const clampedRatio = Math.min(1, Math.max(0, currentMl / safeGoal));
   const percent = Math.round((currentMl / safeGoal) * 100);
@@ -148,7 +152,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.border}
+          stroke={theme.glassBorder}
           strokeWidth={ringStroke}
           fill="none"
         />
@@ -177,6 +181,22 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
           },
         ]}
       >
+        {Platform.OS !== 'web' && (
+          <BlurView
+            blurTarget={blurTarget ?? undefined}
+            blurMethod="dimezisBlurView"
+            intensity={theme.isDark ? 34 : 40}
+            tint={theme.isDark ? 'dark' : 'light'}
+            style={[StyleSheet.absoluteFill, { borderRadius: innerSize / 2 }]}
+          />
+        )}
+        <LinearGradient
+          pointerEvents="none"
+          colors={[theme.glassSheenStart, theme.glassSheenEnd]}
+          start={{ x: 0.1, y: 0 }}
+          end={{ x: 0.8, y: 1 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: innerSize / 2 }]}
+        />
         <Animated.View
           pointerEvents="none"
           style={[

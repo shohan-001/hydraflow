@@ -15,6 +15,7 @@ import { useHydration } from '../context/HydrationContext';
 import { WaterWaveGauge } from '../components/WaterWaveGauge';
 import { SmartPaceBanner } from '../components/SmartPaceBanner';
 import { QuickAddGrid } from '../components/QuickAddGrid';
+import { GlassSurface } from '../components/GlassSurface';
 import { RADII, SPACING, ThemeColors } from '../theme/colors';
 import {
   computeReminderSlots,
@@ -192,7 +193,11 @@ export const TodayScreen: React.FC = () => {
           </View>
 
           {todayLogs.length === 0 ? (
-            <View style={styles.emptyCard}>
+            <GlassSurface
+              theme={theme}
+              borderRadius={RADII.lg}
+              contentStyle={styles.emptyCard}
+            >
               <Ionicons
                 name="water-outline"
                 size={24}
@@ -202,9 +207,9 @@ export const TodayScreen: React.FC = () => {
               <Text style={styles.emptySubtitle}>
                 Tap a preset above to record your first glass.
               </Text>
-            </View>
+            </GlassSurface>
           ) : (
-            <View style={styles.logList}>
+            <GlassSurface theme={theme} borderRadius={RADII.lg}>
               {todayLogs.map((entry, idx) => {
                 const date = new Date(entry.timestamp);
                 const timeStr = formatTime24To12(
@@ -243,7 +248,7 @@ export const TodayScreen: React.FC = () => {
                   </View>
                 );
               })}
-            </View>
+            </GlassSurface>
           )}
         </View>
       </View>
@@ -258,7 +263,12 @@ export const TodayScreen: React.FC = () => {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.modalBackdrop}
         >
-          <View style={styles.modalCard}>
+          <GlassSurface
+            theme={theme}
+            strong
+            borderRadius={RADII.xl}
+            contentStyle={styles.modalCard}
+          >
             <Text style={styles.modalTitle}>Log Custom Amount</Text>
             <Text style={styles.modalSubtitle}>
               Enter how much water you drank ({unit}).
@@ -302,7 +312,7 @@ export const TodayScreen: React.FC = () => {
                 <Text style={styles.modalBtnConfirmText}>Add Water</Text>
               </Pressable>
             </View>
-          </View>
+          </GlassSurface>
         </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
@@ -313,10 +323,10 @@ const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.background,
+      backgroundColor: 'transparent',
     },
     content: {
-      paddingBottom: 32,
+      paddingBottom: 112,
     },
     heroHeader: {
       paddingHorizontal: SPACING.lg,
@@ -337,9 +347,9 @@ const createStyles = (theme: ThemeColors) =>
       width: 36,
       height: 36,
       borderRadius: RADII.pill,
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassFill,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.glassBorder,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -360,12 +370,12 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassFill,
       paddingHorizontal: 11,
       paddingVertical: 7,
       borderRadius: RADII.pill,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.glassBorder,
     },
     streakBadgeText: {
       fontSize: 13,
@@ -389,9 +399,9 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassFill,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.glassBorder,
       borderRadius: RADII.md,
       paddingHorizontal: 14,
       paddingVertical: 11,
@@ -436,10 +446,6 @@ const createStyles = (theme: ThemeColors) =>
       fontVariant: ['tabular-nums'],
     },
     emptyCard: {
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
       paddingVertical: 28,
       paddingHorizontal: 20,
       alignItems: 'center',
@@ -456,20 +462,13 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textSecondary,
       textAlign: 'center',
     },
-    logList: {
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      overflow: 'hidden',
-    },
     logRow: {
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: 13,
       paddingHorizontal: 15,
       borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.border,
+      borderBottomColor: theme.borderSubtle,
       gap: 12,
     },
     logRowLast: {
@@ -511,10 +510,6 @@ const createStyles = (theme: ThemeColors) =>
       paddingHorizontal: 24,
     },
     modalCard: {
-      backgroundColor: theme.surface,
-      borderRadius: RADII.xl,
-      borderWidth: 1,
-      borderColor: theme.border,
       padding: 22,
       gap: 14,
     },

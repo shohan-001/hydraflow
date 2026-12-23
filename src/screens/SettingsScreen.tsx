@@ -855,12 +855,12 @@ const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.background,
+      backgroundColor: 'transparent',
     },
     content: {
       padding: SPACING.lg,
       gap: 20,
-      paddingBottom: 40,
+      paddingBottom: 112,
     },
     header: {
       gap: 3,
@@ -876,12 +876,17 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textSecondary,
     },
     card: {
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassFill,
       borderRadius: RADII.lg,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.glassBorder,
       padding: 16,
       gap: 14,
+      shadowColor: theme.isDark ? '#000000' : '#0B3560',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: theme.isDark ? 0.34 : 0.08,
+      shadowRadius: 20,
+      elevation: 3,
     },
     cardTitleRow: {
       flexDirection: 'row',

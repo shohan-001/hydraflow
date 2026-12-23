@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GlassSurface } from './GlassSurface';
 import { RADII, ThemeColors } from '../theme/colors';
 import { HydrationPaceEvaluation, VolumeUnit } from '../types/hydration';
 import { formatVolume } from '../utils/hydrationMath';
@@ -49,7 +50,7 @@ export const SmartPaceBanner: React.FC<SmartPaceBannerProps> = ({
   const palette = statusPalette[pace.status];
 
   return (
-    <View style={styles.card}>
+    <GlassSurface theme={theme} borderRadius={RADII.lg} contentStyle={styles.card}>
       <View style={[styles.accentRail, { backgroundColor: palette.accent }]} />
       <View style={styles.body}>
         <View style={styles.headerRow}>
@@ -81,7 +82,7 @@ export const SmartPaceBanner: React.FC<SmartPaceBannerProps> = ({
             </Pressable>
           )}
       </View>
-    </View>
+    </GlassSurface>
   );
 };
 
@@ -89,11 +90,6 @@ const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     card: {
       flexDirection: 'row',
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
-      overflow: 'hidden',
     },
     accentRail: {
       width: 3.5,

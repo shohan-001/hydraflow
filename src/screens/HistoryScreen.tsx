@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHydration } from '../context/HydrationContext';
 import { WeeklyBarChart } from '../components/WeeklyBarChart';
+import { GlassSurface } from '../components/GlassSurface';
 import { RADII, SPACING, ThemeColors } from '../theme/colors';
 import {
   formatTime24To12,
@@ -48,7 +49,12 @@ export const HistoryScreen: React.FC = () => {
       </View>
 
       <View style={styles.kpiGrid}>
-        <View style={styles.kpiCard}>
+        <GlassSurface
+          theme={theme}
+          borderRadius={RADII.lg}
+          style={styles.kpiCardWrap}
+          contentStyle={styles.kpiCard}
+        >
           <View style={styles.kpiTopRow}>
             <Text style={styles.kpiLabel}>CURRENT STREAK</Text>
             <Ionicons name="flame" size={16} color={theme.amber} />
@@ -60,9 +66,14 @@ export const HistoryScreen: React.FC = () => {
               {weeklySummary.currentStreak === 1 ? 'day' : 'days'}
             </Text>
           </Text>
-        </View>
+        </GlassSurface>
 
-        <View style={styles.kpiCard}>
+        <GlassSurface
+          theme={theme}
+          borderRadius={RADII.lg}
+          style={styles.kpiCardWrap}
+          contentStyle={styles.kpiCard}
+        >
           <View style={styles.kpiTopRow}>
             <Text style={styles.kpiLabel}>BEST STREAK</Text>
             <Ionicons name="trophy-outline" size={16} color={theme.textMuted} />
@@ -74,9 +85,14 @@ export const HistoryScreen: React.FC = () => {
               {weeklySummary.bestStreak === 1 ? 'day' : 'days'}
             </Text>
           </Text>
-        </View>
+        </GlassSurface>
 
-        <View style={styles.kpiCard}>
+        <GlassSurface
+          theme={theme}
+          borderRadius={RADII.lg}
+          style={styles.kpiCardWrap}
+          contentStyle={styles.kpiCard}
+        >
           <View style={styles.kpiTopRow}>
             <Text style={styles.kpiLabel}>7-DAY AVG</Text>
             <Ionicons
@@ -88,9 +104,14 @@ export const HistoryScreen: React.FC = () => {
           <Text style={styles.kpiValue}>
             {formatVolume(weeklySummary.weeklyAverageMl, unit)}
           </Text>
-        </View>
+        </GlassSurface>
 
-        <View style={styles.kpiCard}>
+        <GlassSurface
+          theme={theme}
+          borderRadius={RADII.lg}
+          style={styles.kpiCardWrap}
+          contentStyle={styles.kpiCard}
+        >
           <View style={styles.kpiTopRow}>
             <Text style={styles.kpiLabel}>GOALS MET</Text>
             <Ionicons
@@ -103,7 +124,7 @@ export const HistoryScreen: React.FC = () => {
             {weeklySummary.goalDaysThisWeek}
             <Text style={styles.kpiUnit}> / 7</Text>
           </Text>
-        </View>
+        </GlassSurface>
       </View>
 
       <WeeklyBarChart
@@ -116,7 +137,11 @@ export const HistoryScreen: React.FC = () => {
       />
 
       {selectedDay && (
-        <View style={styles.dayCard}>
+        <GlassSurface
+          theme={theme}
+          borderRadius={RADII.lg}
+          contentStyle={styles.dayCard}
+        >
           <View style={styles.dayCardHeader}>
             <View>
               <Text style={styles.dayTitle}>
@@ -171,7 +196,7 @@ export const HistoryScreen: React.FC = () => {
               })}
             </View>
           )}
-        </View>
+        </GlassSurface>
       )}
     </ScrollView>
   );
@@ -181,12 +206,12 @@ const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: theme.background,
+      backgroundColor: 'transparent',
     },
     content: {
       padding: SPACING.lg,
       gap: 20,
-      paddingBottom: 36,
+      paddingBottom: 112,
     },
     header: {
       gap: 2,
@@ -208,13 +233,11 @@ const createStyles = (theme: ThemeColors) =>
       flexWrap: 'wrap',
       gap: 10,
     },
-    kpiCard: {
+    kpiCardWrap: {
       width: '48.2%',
       flexGrow: 1,
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
+    },
+    kpiCard: {
       paddingVertical: 15,
       paddingHorizontal: 15,
       gap: 10,
@@ -243,10 +266,6 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textMuted,
     },
     dayCard: {
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
       padding: 16,
       gap: 12,
     },

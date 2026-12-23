@@ -48,23 +48,36 @@ export interface ThemeColors {
   danger: string;
   dangerSoft: string;
   modalOverlay: string;
+
+  // Glassmorphism & ambient backdrop
+  backdropGradStart: string;
+  backdropGradMid: string;
+  backdropGradEnd: string;
+  orbPrimary: string;
+  orbSecondary: string;
+  orbTertiary: string;
+  glassFill: string;
+  glassFillStrong: string;
+  glassBorder: string;
+  glassSheenStart: string;
+  glassSheenEnd: string;
 }
 
 export const LIGHT_COLORS: ThemeColors = {
   isDark: false,
 
-  background: '#F6F7F9',
-  surface: '#FFFFFF',
-  surfaceSoft: '#EEF1F5',
-  surfaceTint: '#EBF5FF',
-  surfaceTranslucent: 'rgba(255, 255, 255, 0.86)',
-  border: '#E3E8EF',
-  borderSubtle: '#EEF2F6',
+  background: '#EAF3FC',
+  surface: 'rgba(255, 255, 255, 0.58)',
+  surfaceSoft: 'rgba(255, 255, 255, 0.4)',
+  surfaceTint: 'rgba(14, 148, 245, 0.12)',
+  surfaceTranslucent: 'rgba(255, 255, 255, 0.68)',
+  border: 'rgba(255, 255, 255, 0.82)',
+  borderSubtle: 'rgba(11, 18, 32, 0.08)',
 
-  heroGradStart: '#F6F7F9',
-  heroGradEnd: '#F6F7F9',
-  vesselBg: '#FFFFFF',
-  vesselBorder: '#E2E8F0',
+  heroGradStart: 'transparent',
+  heroGradEnd: 'transparent',
+  vesselBg: 'rgba(255, 255, 255, 0.42)',
+  vesselBorder: 'rgba(255, 255, 255, 0.88)',
   readoutBg: 'rgba(255, 255, 255, 0.0)',
   readoutOverWaterBg: 'rgba(0, 72, 140, 0.16)',
 
@@ -73,75 +86,99 @@ export const LIGHT_COLORS: ThemeColors = {
   cerulean: '#0E94F5',
   aqua: '#43B3FF',
   seafoam: '#8CD1FF',
-  iceMist: '#CFE8FF',
+  iceMist: 'rgba(14, 148, 245, 0.22)',
 
-  textPrimary: '#0B1220',
-  textSecondary: '#4B5565',
-  textMuted: '#8893A4',
+  textPrimary: '#0B1628',
+  textSecondary: '#3E536E',
+  textMuted: '#697F9B',
   textOnPrimary: '#FFFFFF',
 
   success: '#059669',
-  successSoft: '#ECFDF5',
-  successBorder: '#A7F3D0',
+  successSoft: 'rgba(16, 185, 129, 0.14)',
+  successBorder: 'rgba(16, 185, 129, 0.32)',
   teal: '#0D9488',
-  tealSoft: '#F0FDFA',
-  tealBorder: '#99F6E4',
-  onTrackBorder: '#CFE8FF',
+  tealSoft: 'rgba(20, 184, 166, 0.14)',
+  tealBorder: 'rgba(20, 184, 166, 0.32)',
+  onTrackBorder: 'rgba(14, 148, 245, 0.3)',
   amber: '#D97706',
-  amberSoft: '#FFFBEB',
-  amberBorder: '#FDE68A',
-  quietBg: '#F1F4F8',
-  quietBorder: '#E2E7EE',
+  amberSoft: 'rgba(245, 158, 11, 0.14)',
+  amberBorder: 'rgba(245, 158, 11, 0.32)',
+  quietBg: 'rgba(255, 255, 255, 0.45)',
+  quietBorder: 'rgba(255, 255, 255, 0.72)',
   danger: '#DC2626',
-  dangerSoft: '#FEF2F2',
-  modalOverlay: 'rgba(11, 18, 32, 0.46)',
+  dangerSoft: 'rgba(239, 68, 68, 0.14)',
+  modalOverlay: 'rgba(9, 20, 38, 0.44)',
+
+  backdropGradStart: '#DFEEFC',
+  backdropGradMid: '#EEF6FE',
+  backdropGradEnd: '#E3F3F7',
+  orbPrimary: '#5BB8FF',
+  orbSecondary: '#4CE0D2',
+  orbTertiary: '#A5B4FC',
+  glassFill: 'rgba(255, 255, 255, 0.54)',
+  glassFillStrong: 'rgba(255, 255, 255, 0.78)',
+  glassBorder: 'rgba(255, 255, 255, 0.85)',
+  glassSheenStart: 'rgba(255, 255, 255, 0.55)',
+  glassSheenEnd: 'rgba(255, 255, 255, 0.08)',
 };
 
 export const DARK_COLORS: ThemeColors = {
   isDark: true,
 
-  background: '#0A0D12',
-  surface: '#131820',
-  surfaceSoft: '#1B222D',
-  surfaceTint: '#11263B',
-  surfaceTranslucent: 'rgba(19, 24, 32, 0.88)',
-  border: '#222B38',
-  borderSubtle: '#1A212C',
+  background: '#060D17',
+  surface: 'rgba(20, 33, 52, 0.54)',
+  surfaceSoft: 'rgba(255, 255, 255, 0.07)',
+  surfaceTint: 'rgba(56, 168, 255, 0.16)',
+  surfaceTranslucent: 'rgba(16, 28, 46, 0.72)',
+  border: 'rgba(255, 255, 255, 0.14)',
+  borderSubtle: 'rgba(255, 255, 255, 0.08)',
 
-  heroGradStart: '#0A0D12',
-  heroGradEnd: '#0A0D12',
-  vesselBg: '#0F141C',
-  vesselBorder: '#232E3D',
+  heroGradStart: 'transparent',
+  heroGradEnd: 'transparent',
+  vesselBg: 'rgba(16, 28, 46, 0.44)',
+  vesselBorder: 'rgba(255, 255, 255, 0.2)',
   readoutBg: 'rgba(15, 20, 28, 0.0)',
   readoutOverWaterBg: 'rgba(6, 12, 20, 0.28)',
 
-  oceanDeep: '#54B2FF',
-  oceanPrimary: '#2596FF',
-  cerulean: '#3AA7FF',
+  oceanDeep: '#5AC0FF',
+  oceanPrimary: '#2BA0FF',
+  cerulean: '#3EB0FF',
   aqua: '#7CCBFF',
   seafoam: '#1964AD',
-  iceMist: '#1D3B59',
+  iceMist: 'rgba(56, 168, 255, 0.28)',
 
-  textPrimary: '#F3F6FA',
-  textSecondary: '#98A4B6',
-  textMuted: '#637083',
+  textPrimary: '#F3F8FF',
+  textSecondary: '#A4B8D1',
+  textMuted: '#6E85A3',
   textOnPrimary: '#FFFFFF',
 
   success: '#34D399',
-  successSoft: '#092B20',
-  successBorder: '#134E3A',
+  successSoft: 'rgba(52, 211, 153, 0.16)',
+  successBorder: 'rgba(52, 211, 153, 0.34)',
   teal: '#2DD4BF',
-  tealSoft: '#0A292B',
-  tealBorder: '#134B4E',
-  onTrackBorder: '#1D3B59',
+  tealSoft: 'rgba(45, 212, 191, 0.16)',
+  tealBorder: 'rgba(45, 212, 191, 0.34)',
+  onTrackBorder: 'rgba(56, 168, 255, 0.3)',
   amber: '#FBBF24',
-  amberSoft: '#2B1F08',
-  amberBorder: '#4F370D',
-  quietBg: '#141A23',
-  quietBorder: '#222B38',
+  amberSoft: 'rgba(251, 191, 36, 0.16)',
+  amberBorder: 'rgba(251, 191, 36, 0.34)',
+  quietBg: 'rgba(255, 255, 255, 0.06)',
+  quietBorder: 'rgba(255, 255, 255, 0.12)',
   danger: '#F87171',
-  dangerSoft: '#311216',
-  modalOverlay: 'rgba(0, 0, 0, 0.72)',
+  dangerSoft: 'rgba(248, 113, 113, 0.16)',
+  modalOverlay: 'rgba(2, 6, 14, 0.72)',
+
+  backdropGradStart: '#050C17',
+  backdropGradMid: '#09172A',
+  backdropGradEnd: '#06111F',
+  orbPrimary: '#0EA5E9',
+  orbSecondary: '#14B8A6',
+  orbTertiary: '#6366F1',
+  glassFill: 'rgba(18, 32, 52, 0.48)',
+  glassFillStrong: 'rgba(16, 28, 46, 0.78)',
+  glassBorder: 'rgba(255, 255, 255, 0.16)',
+  glassSheenStart: 'rgba(255, 255, 255, 0.13)',
+  glassSheenEnd: 'rgba(255, 255, 255, 0.01)',
 };
 
 export function getThemeColors(isDark: boolean): ThemeColors {
@@ -159,7 +196,7 @@ export const SPACING = {
 export const RADII = {
   sm: 10,
   md: 14,
-  lg: 20,
-  xl: 26,
+  lg: 22,
+  xl: 28,
   pill: 999,
 } as const;

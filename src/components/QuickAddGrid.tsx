@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GlassSurface } from './GlassSurface';
 import { RADII, ThemeColors } from '../theme/colors';
 import { CupPreset, VolumeUnit } from '../types/hydration';
 import { formatVolume } from '../utils/hydrationMath';
@@ -58,7 +59,7 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({
             <Ionicons
               name="add"
               size={15}
-              color={theme.isDark ? '#0A0D12' : '#FFFFFF'}
+              color={theme.isDark ? '#060D17' : '#FFFFFF'}
             />
             <Text style={styles.chipPrimaryText}>Custom</Text>
           </Pressable>
@@ -71,26 +72,32 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({
             key={preset.id}
             onPress={() => onAddPreset(preset)}
             style={({ pressed }) => [
-              styles.card,
+              styles.cardWrap,
               pressed && styles.cardPressed,
             ]}
           >
-            <View style={styles.cardTop}>
-              <Ionicons
-                name={preset.icon}
-                size={20}
-                color={theme.oceanPrimary}
-              />
-              <Ionicons name="add" size={16} color={theme.textMuted} />
-            </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.amountText}>
-                +{formatVolume(preset.amountMl, unit)}
-              </Text>
-              <Text style={styles.labelText} numberOfLines={1}>
-                {preset.label}
-              </Text>
-            </View>
+            <GlassSurface
+              theme={theme}
+              borderRadius={RADII.lg}
+              contentStyle={styles.cardContent}
+            >
+              <View style={styles.cardTop}>
+                <Ionicons
+                  name={preset.icon}
+                  size={20}
+                  color={theme.oceanPrimary}
+                />
+                <Ionicons name="add" size={16} color={theme.textMuted} />
+              </View>
+              <View style={styles.cardBody}>
+                <Text style={styles.amountText}>
+                  +{formatVolume(preset.amountMl, unit)}
+                </Text>
+                <Text style={styles.labelText} numberOfLines={1}>
+                  {preset.label}
+                </Text>
+              </View>
+            </GlassSurface>
           </Pressable>
         ))}
       </View>
@@ -124,12 +131,12 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      paddingHorizontal: 10,
+      paddingHorizontal: 11,
       paddingVertical: 6,
       borderRadius: RADII.pill,
-      backgroundColor: theme.surface,
+      backgroundColor: theme.glassFill,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.glassBorder,
     },
     chipPrimary: {
       backgroundColor: theme.textPrimary,
@@ -143,28 +150,25 @@ const createStyles = (theme: ThemeColors) =>
     chipPrimaryText: {
       fontSize: 12,
       fontWeight: '700',
-      color: theme.isDark ? '#0A0D12' : '#FFFFFF',
+      color: theme.isDark ? '#060D17' : '#FFFFFF',
     },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 10,
     },
-    card: {
+    cardWrap: {
       width: '48.2%',
       flexGrow: 1,
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      paddingVertical: 14,
+    },
+    cardContent: {
+      paddingVertical: 15,
       paddingHorizontal: 15,
-      borderWidth: 1,
-      borderColor: theme.border,
       gap: 12,
     },
     cardPressed: {
-      backgroundColor: theme.surfaceSoft,
-      borderColor: theme.oceanPrimary,
-      transform: [{ scale: 0.975 }],
+      opacity: 0.85,
+      transform: [{ scale: 0.97 }],
     },
     pressed: {
       opacity: 0.72,

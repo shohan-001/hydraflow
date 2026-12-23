@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GlassSurface } from './GlassSurface';
 import { RADII, ThemeColors } from '../theme/colors';
 import { DailyStat, VolumeUnit } from '../types/hydration';
 import { formatVolume } from '../utils/hydrationMath';
@@ -28,7 +29,7 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
   const goalLineBottom = Math.round((goalMl / maxVal) * CHART_HEIGHT);
 
   return (
-    <View style={styles.card}>
+    <GlassSurface theme={theme} borderRadius={RADII.lg} contentStyle={styles.card}>
       <View style={styles.topRow}>
         <Text style={styles.title}>LAST 7 DAYS</Text>
         <Text style={styles.goalLegend}>
@@ -88,17 +89,13 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
           })}
         </View>
       </View>
-    </View>
+    </GlassSurface>
   );
 };
 
 const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     card: {
-      backgroundColor: theme.surface,
-      borderRadius: RADII.lg,
-      borderWidth: 1,
-      borderColor: theme.border,
       padding: 16,
     },
     topRow: {
