@@ -7,18 +7,21 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import {
   CupPreset,
+  CustomNotificationMessage,
   DrinkLog,
   HydrationPaceEvaluation,
   HydrationState,
   ReminderSettings,
+  ThemeMode,
   UserProfile,
   WeeklySummary,
 } from '../types/hydration';
+import { getThemeColors, ThemeColors } from '../theme/colors';
 import {
   calculateRecommendedGoalMl,
   computeWeeklySummary,
@@ -31,10 +34,12 @@ import {
   createDefaultState,
   DEFAULT_PRESETS,
   loadHydrationState,
+  NOTIFICATION_TONE_PRESETS,
+  NotificationTonePresetKey,
   saveHydrationState,
 } from '../services/storage';
 import {
-  ACTION_LOG_250,
+  ACTION_LOG_QUICK,
   ACTION_SNOOZE_15,
   configureNotifications,
   getNotificationPermissionStatus,
@@ -50,6 +55,8 @@ type PermissionStatus = 'granted' | 'denied' | 'undetermined' | 'unsupported';
 interface HydrationContextValue {
   state: HydrationState;
   isLoaded: boolean;
+  isDark: boolean;
+  theme: ThemeColors;
   now: Date;
   todayKey: string;
   todayLogs: DrinkLog[];
@@ -62,8 +69,20 @@ interface HydrationContextValue {
   deleteDrink: (id: string) => void;
   undoLastTodayDrink: () => void;
   updateProfile: (patch: Partial<UserProfile>) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  toggleDarkMode: () => void;
   updateReminders: (patch: Partial<ReminderSettings>) => void;
-  updatePreset: (id: string, patch: Partial<Pick<CupPreset, 'label' | 'amountMl'>>) => void;
+  addCustomMessage: (title: string, body: string) => void;
+  updateCustomMessage: (
+    id: string,
+    patch: Partial<Pick<CustomNotificationMessage, 'title' | 'body'>>
+  ) => void;
+  deleteCustomMessage: (id: string) => void;
+  applyNotificationTonePreset: (presetKey: NotificationTonePresetKey) => void;
+  updatePreset: (
+    id: string,
+    patch: Partial<Pick<CupPreset, 'label' | 'amountMl'>>
+  ) => void;
   resetPresets: () => void;
   enableNotifications: () => Promise<boolean>;
   sendTestReminder: () => Promise<boolean>;
@@ -71,13 +90,14 @@ interface HydrationContextValue {
 
 const HydrationContext = createContext<HydrationContextValue | null>(null);
 
-function createLogId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+function createId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const systemColorScheme = useColorScheme();
   const [state, setState] = useState<HydrationState>(createDefaultState);
   const [isLoaded, setIsLoaded] = useState(false);
   const [now, setNow] = useState<Date>(() => new Date());
@@ -96,7 +116,10 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
         loadHydrationState(),
         getNotificationPermissionStatus(),
       ]);
-      await configureNotifications();
+      await configureNotifications(
+        loaded.reminders.quickActionMl,
+        loaded.profile.unit
+      );
       if (!active) return;
       setState(loaded);
       setPermissionStatus(status);
@@ -137,7 +160,7 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
     const newEntry: DrinkLog = {
-      id: createLogId(),
+      id: createId('drink'),
       amountMl: cleanAmount,
       timestamp: new Date().toISOString(),
       label,
@@ -149,18 +172,23 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
     setNow(new Date());
   }, []);
 
-  // Handle interactive notification actions (+250 ml / Snooze 15m)
+  // Handle interactive notification actions (Quick-log configured cup / Snooze 15m)
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const sub = Notifications.addNotificationResponseReceivedListener(
       (response) => {
         const actionId = response.actionIdentifier;
-        if (actionId === ACTION_LOG_250) {
-          addDrink(250, 'Quick Notification');
-        } else if (actionId === ACTION_SNOOZE_15) {
-          scheduleSnoozeReminder(stateRef.current.reminders.soundEnabled).catch(
-            () => {}
+        if (actionId === ACTION_LOG_QUICK) {
+          addDrink(
+            stateRef.current.reminders.quickActionMl,
+            'Quick Notification'
           );
+        } else if (actionId === ACTION_SNOOZE_15) {
+          scheduleSnoozeReminder(
+            stateRef.current.reminders.soundEnabled,
+            stateRef.current.reminders.quickActionMl,
+            stateRef.current.profile.unit
+          ).catch(() => {});
         }
       }
     );
@@ -218,6 +246,31 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, []);
 
+  const isDark = useMemo(() => {
+    if (state.profile.themeMode === 'dark') return true;
+    if (state.profile.themeMode === 'light') return false;
+    return systemColorScheme === 'dark';
+  }, [state.profile.themeMode, systemColorScheme]);
+
+  const theme = useMemo(() => getThemeColors(isDark), [isDark]);
+
+  const setThemeMode = useCallback((mode: ThemeMode) => {
+    if (Platform.OS !== 'web') {
+      Haptics.selectionAsync().catch(() => {});
+    }
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        themeMode: mode,
+      },
+    }));
+  }, []);
+
+  const toggleDarkMode = useCallback(() => {
+    setThemeMode(isDark ? 'light' : 'dark');
+  }, [isDark, setThemeMode]);
+
   const updateReminders = useCallback((patch: Partial<ReminderSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -227,6 +280,77 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
       },
     }));
   }, []);
+
+  const addCustomMessage = useCallback((title: string, body: string) => {
+    const cleanTitle = title.trim();
+    const cleanBody = body.trim();
+    if (!cleanTitle && !cleanBody) return;
+    setState((prev) => ({
+      ...prev,
+      reminders: {
+        ...prev.reminders,
+        customMessages: [
+          ...prev.reminders.customMessages,
+          {
+            id: createId('msg'),
+            title: cleanTitle || 'Hydration reminder',
+            body: cleanBody || 'Time for a refreshing sip of water.',
+          },
+        ],
+      },
+    }));
+  }, []);
+
+  const updateCustomMessage = useCallback(
+    (
+      id: string,
+      patch: Partial<Pick<CustomNotificationMessage, 'title' | 'body'>>
+    ) => {
+      setState((prev) => ({
+        ...prev,
+        reminders: {
+          ...prev.reminders,
+          customMessages: prev.reminders.customMessages.map((msg) =>
+            msg.id === id ? { ...msg, ...patch } : msg
+          ),
+        },
+      }));
+    },
+    []
+  );
+
+  const deleteCustomMessage = useCallback((id: string) => {
+    setState((prev) => {
+      if (prev.reminders.customMessages.length <= 1) {
+        return prev;
+      }
+      return {
+        ...prev,
+        reminders: {
+          ...prev.reminders,
+          customMessages: prev.reminders.customMessages.filter(
+            (msg) => msg.id !== id
+          ),
+        },
+      };
+    });
+  }, []);
+
+  const applyNotificationTonePreset = useCallback(
+    (presetKey: NotificationTonePresetKey) => {
+      const preset = NOTIFICATION_TONE_PRESETS[presetKey];
+      setState((prev) => ({
+        ...prev,
+        reminders: {
+          ...prev.reminders,
+          customMessages: preset.messages.map((m) => ({ ...m })),
+          smartNudgeTitle: preset.smartNudgeTitle,
+          smartNudgeBody: preset.smartNudgeBody,
+        },
+      }));
+    },
+    []
+  );
 
   const updatePreset = useCallback(
     (id: string, patch: Partial<Pick<CupPreset, 'label' | 'amountMl'>>) => {
@@ -257,7 +381,10 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const enableNotifications = useCallback(async () => {
-    const granted = await requestNotificationPermission();
+    const granted = await requestNotificationPermission(
+      stateRef.current.reminders.quickActionMl,
+      stateRef.current.profile.unit
+    );
     const status = await getNotificationPermissionStatus();
     setPermissionStatus(status);
     if (granted) {
@@ -270,9 +397,7 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const sendTestReminder = useCallback(async () => {
-    const sent = await sendTestHydrationNotification(
-      stateRef.current.reminders.soundEnabled
-    );
+    const sent = await sendTestHydrationNotification(stateRef.current);
     const status = await getNotificationPermissionStatus();
     setPermissionStatus(status);
     return sent;
@@ -299,7 +424,13 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
         state.profile.unit,
         now
       ),
-    [todayTotalMl, state.profile.dailyGoalMl, state.reminders, state.profile.unit, now]
+    [
+      todayTotalMl,
+      state.profile.dailyGoalMl,
+      state.reminders,
+      state.profile.unit,
+      now,
+    ]
   );
 
   const weeklySummary = useMemo(
@@ -311,6 +442,8 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
     () => ({
       state,
       isLoaded,
+      isDark,
+      theme,
       now,
       todayKey,
       todayLogs,
@@ -323,7 +456,13 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteDrink,
       undoLastTodayDrink,
       updateProfile,
+      setThemeMode,
+      toggleDarkMode,
       updateReminders,
+      addCustomMessage,
+      updateCustomMessage,
+      deleteCustomMessage,
+      applyNotificationTonePreset,
       updatePreset,
       resetPresets,
       enableNotifications,
@@ -332,6 +471,8 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
     [
       state,
       isLoaded,
+      isDark,
+      theme,
       now,
       todayKey,
       todayLogs,
@@ -344,7 +485,13 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
       deleteDrink,
       undoLastTodayDrink,
       updateProfile,
+      setThemeMode,
+      toggleDarkMode,
       updateReminders,
+      addCustomMessage,
+      updateCustomMessage,
+      deleteCustomMessage,
+      applyNotificationTonePreset,
       updatePreset,
       resetPresets,
       enableNotifications,

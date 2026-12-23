@@ -1,5 +1,7 @@
 export type VolumeUnit = 'ml' | 'oz';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export type ActivityLevel = 'sedentary' | 'moderate' | 'active' | 'athlete';
 
 export type ClimateType = 'temperate' | 'warm' | 'hot';
@@ -19,6 +21,12 @@ export interface DrinkLog {
   label: string;
 }
 
+export interface CustomNotificationMessage {
+  id: string;
+  title: string;
+  body: string;
+}
+
 export interface ReminderSettings {
   enabled: boolean;
   /** Interval between scheduled reminders in minutes (e.g. 45, 60, 90, 120) */
@@ -30,6 +38,14 @@ export interface ReminderSettings {
   /** Sends an adaptive nudge if falling behind daily hydration pace */
   smartNudgesEnabled: boolean;
   soundEnabled: boolean;
+  /** Custom rotating messages shown in scheduled water reminders */
+  customMessages: CustomNotificationMessage[];
+  /** Custom title for adaptive catch-up nudges */
+  smartNudgeTitle: string;
+  /** Custom body template for adaptive catch-up nudges (supports {deficit}, {sip}, {remaining}, {goal}) */
+  smartNudgeBody: string;
+  /** Amount logged when tapping the quick-log notification action button */
+  quickActionMl: number;
 }
 
 export interface UserProfile {
@@ -39,6 +55,7 @@ export interface UserProfile {
   dailyGoalMl: number;
   unit: VolumeUnit;
   useCalculatedGoal: boolean;
+  themeMode: ThemeMode;
 }
 
 export interface HydrationState {

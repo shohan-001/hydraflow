@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useHydration } from '../context/HydrationContext';
 import { WeeklyBarChart } from '../components/WeeklyBarChart';
-import { COLORS, RADII, SPACING } from '../theme/colors';
+import { RADII, SPACING, ThemeColors } from '../theme/colors';
 import {
   formatTime24To12,
   formatVolume,
@@ -11,7 +11,8 @@ import {
 } from '../utils/hydrationMath';
 
 export const HistoryScreen: React.FC = () => {
-  const { state, todayKey, weeklySummary } = useHydration();
+  const { state, theme, todayKey, weeklySummary } = useHydration();
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
 
   useEffect(() => {
@@ -48,7 +49,6 @@ export const HistoryScreen: React.FC = () => {
         </Text>
       </View>
 
-      {/* Streak & Weekly KPI Grid */}
       <View style={styles.kpiGrid}>
         <View style={[styles.kpiCard, styles.kpiCardPrimary]}>
           <View style={styles.kpiIconWrapPrimary}>
@@ -63,7 +63,7 @@ export const HistoryScreen: React.FC = () => {
 
         <View style={styles.kpiCard}>
           <View style={styles.kpiIconWrap}>
-            <Ionicons name="trophy-outline" size={20} color={COLORS.oceanPrimary} />
+            <Ionicons name="trophy-outline" size={20} color={theme.oceanDeep} />
           </View>
           <Text style={styles.kpiValue}>
             {weeklySummary.bestStreak}{' '}
@@ -74,7 +74,7 @@ export const HistoryScreen: React.FC = () => {
 
         <View style={styles.kpiCard}>
           <View style={styles.kpiIconWrap}>
-            <Ionicons name="water-outline" size={20} color={COLORS.oceanPrimary} />
+            <Ionicons name="water-outline" size={20} color={theme.oceanDeep} />
           </View>
           <Text style={styles.kpiValue}>
             {formatVolume(weeklySummary.weeklyAverageMl, unit)}
@@ -83,8 +83,8 @@ export const HistoryScreen: React.FC = () => {
         </View>
 
         <View style={styles.kpiCard}>
-          <View style={[styles.kpiIconWrap, { backgroundColor: COLORS.tealSoft }]}>
-            <Ionicons name="checkmark-done" size={20} color={COLORS.teal} />
+          <View style={[styles.kpiIconWrap, { backgroundColor: theme.tealSoft }]}>
+            <Ionicons name="checkmark-done" size={20} color={theme.teal} />
           </View>
           <Text style={styles.kpiValue}>
             {weeklySummary.goalDaysThisWeek} / 7
@@ -93,16 +93,15 @@ export const HistoryScreen: React.FC = () => {
         </View>
       </View>
 
-      {/* Interactive 7-day bar chart */}
       <WeeklyBarChart
         days={weeklySummary.days}
         goalMl={state.profile.dailyGoalMl}
         unit={unit}
+        theme={theme}
         selectedDateKey={selectedDay?.dateKey ?? todayKey}
         onSelectDay={setSelectedDateKey}
       />
 
-      {/* Selected Day Breakdown */}
       {selectedDay && (
         <View style={styles.dayCard}>
           <View style={styles.dayCardHeader}>
@@ -165,173 +164,174 @@ export const HistoryScreen: React.FC = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  content: {
-    padding: SPACING.lg,
-    gap: 18,
-    paddingBottom: 36,
-  },
-  header: {
-    gap: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    letterSpacing: -0.4,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-  kpiGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  kpiCard: {
-    width: '48.3%',
-    flexGrow: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 15,
-    gap: 6,
-  },
-  kpiCardPrimary: {
-    backgroundColor: COLORS.oceanPrimary,
-    borderColor: COLORS.oceanDeep,
-  },
-  kpiIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: COLORS.surfaceTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  kpiIconWrapPrimary: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  kpiValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  kpiValueLight: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    fontVariant: ['tabular-nums'],
-  },
-  kpiLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  kpiLabelLight: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.85)',
-  },
-  dayCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-    gap: 12,
-  },
-  dayCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  dayTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  daySubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-    fontVariant: ['tabular-nums'],
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADII.pill,
-  },
-  statusBadgeMet: {
-    backgroundColor: COLORS.tealSoft,
-  },
-  statusBadgePending: {
-    backgroundColor: COLORS.surfaceSoft,
-  },
-  statusBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  statusBadgeTextMet: {
-    color: COLORS.teal,
-  },
-  statusBadgeTextPending: {
-    color: COLORS.textSecondary,
-  },
-  emptyDayText: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    paddingVertical: 6,
-  },
-  dayLogList: {
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderSubtle,
-    paddingTop: 6,
-  },
-  dayLogRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 9,
-    gap: 8,
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: COLORS.cerulean,
-  },
-  dayLogLabel: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  dayLogTime: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-  dayLogAmount: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.oceanPrimary,
-    fontVariant: ['tabular-nums'],
-    minWidth: 64,
-    textAlign: 'right',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      padding: SPACING.lg,
+      gap: 18,
+      paddingBottom: 36,
+    },
+    header: {
+      gap: 4,
+    },
+    title: {
+      fontSize: 24,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      letterSpacing: -0.4,
+    },
+    subtitle: {
+      fontSize: 13,
+      color: theme.textSecondary,
+    },
+    kpiGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+    },
+    kpiCard: {
+      width: '48.3%',
+      flexGrow: 1,
+      backgroundColor: theme.surface,
+      borderRadius: RADII.lg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 15,
+      gap: 6,
+    },
+    kpiCardPrimary: {
+      backgroundColor: theme.isDark ? '#0369A1' : theme.oceanPrimary,
+      borderColor: theme.isDark ? '#0EA5E9' : theme.oceanDeep,
+    },
+    kpiIconWrap: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: theme.surfaceTint,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 2,
+    },
+    kpiIconWrapPrimary: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      backgroundColor: 'rgba(255,255,255,0.2)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 2,
+    },
+    kpiValue: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: theme.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    kpiValueLight: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: '#FFFFFF',
+      fontVariant: ['tabular-nums'],
+    },
+    kpiLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    kpiLabelLight: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: 'rgba(255,255,255,0.88)',
+    },
+    dayCard: {
+      backgroundColor: theme.surface,
+      borderRadius: RADII.lg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 16,
+      gap: 12,
+    },
+    dayCardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+    },
+    dayTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    daySubtitle: {
+      fontSize: 13,
+      color: theme.textSecondary,
+      marginTop: 2,
+      fontVariant: ['tabular-nums'],
+    },
+    statusBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: RADII.pill,
+    },
+    statusBadgeMet: {
+      backgroundColor: theme.tealSoft,
+    },
+    statusBadgePending: {
+      backgroundColor: theme.surfaceSoft,
+    },
+    statusBadgeText: {
+      fontSize: 11,
+      fontWeight: '700',
+    },
+    statusBadgeTextMet: {
+      color: theme.teal,
+    },
+    statusBadgeTextPending: {
+      color: theme.textSecondary,
+    },
+    emptyDayText: {
+      fontSize: 13,
+      color: theme.textMuted,
+      paddingVertical: 6,
+    },
+    dayLogList: {
+      borderTopWidth: 1,
+      borderTopColor: theme.borderSubtle,
+      paddingTop: 6,
+    },
+    dayLogRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 9,
+      gap: 8,
+    },
+    dot: {
+      width: 7,
+      height: 7,
+      borderRadius: 4,
+      backgroundColor: theme.cerulean,
+    },
+    dayLogLabel: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.textPrimary,
+    },
+    dayLogTime: {
+      fontSize: 12,
+      color: theme.textMuted,
+      fontVariant: ['tabular-nums'],
+    },
+    dayLogAmount: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.oceanDeep,
+      fontVariant: ['tabular-nums'],
+      minWidth: 64,
+      textAlign: 'right',
+    },
+  });

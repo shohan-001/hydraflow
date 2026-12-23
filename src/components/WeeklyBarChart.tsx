@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { COLORS, RADII } from '../theme/colors';
+import { RADII, ThemeColors } from '../theme/colors';
 import { DailyStat, VolumeUnit } from '../types/hydration';
 import { formatVolume } from '../utils/hydrationMath';
 
@@ -8,6 +8,7 @@ interface WeeklyBarChartProps {
   days: DailyStat[];
   goalMl: number;
   unit: VolumeUnit;
+  theme: ThemeColors;
   selectedDateKey: string;
   onSelectDay: (dateKey: string) => void;
 }
@@ -18,14 +19,12 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
   days,
   goalMl,
   unit,
+  theme,
   selectedDateKey,
   onSelectDay,
 }) => {
-  const maxVal = Math.max(
-    goalMl * 1.15,
-    ...days.map((d) => d.totalMl),
-    1000
-  );
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const maxVal = Math.max(goalMl * 1.15, ...days.map((d) => d.totalMl), 1000);
   const goalLineBottom = Math.round((goalMl / maxVal) * CHART_HEIGHT);
 
   return (
@@ -38,7 +37,6 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
       </View>
 
       <View style={styles.chartArea}>
-        {/* Dashed Goal Line */}
         <View
           pointerEvents="none"
           style={[styles.goalLine, { bottom: goalLineBottom }]}
@@ -88,92 +86,94 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  goalLegend: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.oceanPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  chartArea: {
-    position: 'relative',
-  },
-  goalLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    borderTopWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: COLORS.seafoam,
-    marginBottom: 38,
-    zIndex: 1,
-  },
-  barsRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: 6,
-    zIndex: 2,
-  },
-  barColumn: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  barTrack: {
-    width: '100%',
-    maxWidth: 32,
-    height: CHART_HEIGHT,
-    backgroundColor: COLORS.surfaceSoft,
-    borderRadius: 10,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
-  barFill: {
-    width: '100%',
-    borderRadius: 10,
-  },
-  barDefault: {
-    backgroundColor: COLORS.aqua,
-  },
-  barGoalMet: {
-    backgroundColor: COLORS.teal,
-  },
-  barSelected: {
-    borderWidth: 2,
-    borderColor: COLORS.oceanDeep,
-  },
-  dayLabel: {
-    marginTop: 8,
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  dayLabelSelected: {
-    color: COLORS.oceanDeep,
-    fontWeight: '800',
-  },
-  pctLabel: {
-    marginTop: 2,
-    fontSize: 10,
-    color: COLORS.textMuted,
-    fontVariant: ['tabular-nums'],
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: theme.surface,
+      borderRadius: RADII.lg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 16,
+    },
+    topRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 16,
+    },
+    title: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.textPrimary,
+    },
+    goalLegend: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.oceanDeep,
+      fontVariant: ['tabular-nums'],
+    },
+    chartArea: {
+      position: 'relative',
+    },
+    goalLine: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      borderTopWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.isDark ? '#38BDF8' : theme.seafoam,
+      marginBottom: 38,
+      zIndex: 1,
+      opacity: theme.isDark ? 0.55 : 1,
+    },
+    barsRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      gap: 6,
+      zIndex: 2,
+    },
+    barColumn: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    barTrack: {
+      width: '100%',
+      maxWidth: 32,
+      height: CHART_HEIGHT,
+      backgroundColor: theme.surfaceSoft,
+      borderRadius: 10,
+      justifyContent: 'flex-end',
+      overflow: 'hidden',
+    },
+    barFill: {
+      width: '100%',
+      borderRadius: 10,
+    },
+    barDefault: {
+      backgroundColor: theme.isDark ? '#0EA5E9' : theme.aqua,
+    },
+    barGoalMet: {
+      backgroundColor: theme.teal,
+    },
+    barSelected: {
+      borderWidth: 2,
+      borderColor: theme.isDark ? '#F0F8FF' : theme.oceanDeep,
+    },
+    dayLabel: {
+      marginTop: 8,
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    dayLabelSelected: {
+      color: theme.oceanDeep,
+      fontWeight: '800',
+    },
+    pctLabel: {
+      marginTop: 2,
+      fontSize: 10,
+      color: theme.textMuted,
+      fontVariant: ['tabular-nums'],
+    },
+  });

@@ -1,78 +1,73 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { HydrationState } from '../types/hydration';
+import { HydrationState, VolumeUnit } from '../types/hydration';
 import {
   computeReminderSlots,
   evaluateHydrationPace,
+  formatNotificationTemplate,
   formatVolume,
   getDailyTotalMl,
   getLocalDateKey,
+  pickNotificationMessage,
 } from '../utils/hydrationMath';
 
 export const HYDRATION_CHANNEL_ID = 'hydration-reminders';
 export const HYDRATION_CATEGORY_ID = 'HYDRATION_REMINDER';
-export const ACTION_LOG_250 = 'LOG_250_ML';
+export const ACTION_LOG_QUICK = 'LOG_QUICK_WATER';
 export const ACTION_SNOOZE_15 = 'SNOOZE_15_MIN';
 
-const GENTLE_REMINDER_MESSAGES = [
-  {
-    title: 'Time for a refreshing sip',
-    body: 'A quick glass of water keeps your focus sharp and energy steady.',
-  },
-  {
-    title: 'Hydration check-in',
-    body: 'Pause for a moment and take a few slow sips of water.',
-  },
-  {
-    title: 'Stay in the flow',
-    body: 'Small, steady sips through the day beat catching up late at night.',
-  },
-  {
-    title: 'Drink some water',
-    body: 'Your body will thank you — grab a glass and log it in one tap.',
-  },
-];
+let handlerConfigured = false;
+let lastActionLabel = '';
 
-let configured = false;
-
-export async function configureNotifications(): Promise<void> {
-  if (Platform.OS === 'web' || configured) {
+export async function configureNotifications(
+  quickActionMl = 250,
+  unit: VolumeUnit = 'ml'
+): Promise<void> {
+  if (Platform.OS === 'web') {
     return;
   }
-  configured = true;
 
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
+  if (!handlerConfigured) {
+    handlerConfigured = true;
 
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(HYDRATION_CHANNEL_ID, {
-      name: 'Hydration Reminders',
-      description: 'Gentle water intake reminders and smart catch-up nudges',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 180, 120, 180],
-      lightColor: '#38BDF8',
-      sound: 'default',
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
     });
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(HYDRATION_CHANNEL_ID, {
+        name: 'Hydration Reminders',
+        description:
+          'Gentle water intake reminders and smart catch-up nudges',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 180, 120, 180],
+        lightColor: '#38BDF8',
+        sound: 'default',
+      });
+    }
   }
 
-  await Notifications.setNotificationCategoryAsync(HYDRATION_CATEGORY_ID, [
-    {
-      identifier: ACTION_LOG_250,
-      buttonTitle: '+250 ml',
-      options: { opensAppToForeground: false },
-    },
-    {
-      identifier: ACTION_SNOOZE_15,
-      buttonTitle: 'Snooze 15m',
-      options: { opensAppToForeground: false },
-    },
-  ]);
+  const nextActionLabel = `+${formatVolume(quickActionMl, unit)}`;
+  if (nextActionLabel !== lastActionLabel) {
+    lastActionLabel = nextActionLabel;
+    await Notifications.setNotificationCategoryAsync(HYDRATION_CATEGORY_ID, [
+      {
+        identifier: ACTION_LOG_QUICK,
+        buttonTitle: nextActionLabel,
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: ACTION_SNOOZE_15,
+        buttonTitle: 'Snooze 15m',
+        options: { opensAppToForeground: false },
+      },
+    ]);
+  }
 }
 
 export async function getNotificationPermissionStatus(): Promise<
@@ -88,11 +83,14 @@ export async function getNotificationPermissionStatus(): Promise<
   return settings.canAskAgain ? 'undetermined' : 'denied';
 }
 
-export async function requestNotificationPermission(): Promise<boolean> {
+export async function requestNotificationPermission(
+  quickActionMl = 250,
+  unit: VolumeUnit = 'ml'
+): Promise<boolean> {
   if (Platform.OS === 'web') {
     return false;
   }
-  await configureNotifications();
+  await configureNotifications(quickActionMl, unit);
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) {
     return true;
@@ -109,8 +107,8 @@ export interface SyncNotificationResult {
 
 /**
  * Cancels existing app reminders and reschedules:
- * 1) Daily recurring reminders inside waking hours (quiet hours automatically silent)
- * 2) An adaptive one-shot Smart Catch-Up Nudge if behind pace during waking hours
+ * 1) Daily recurring reminders inside waking hours using the user's custom messages
+ * 2) An adaptive one-shot Smart Catch-Up Nudge with custom title/template when behind pace
  */
 export async function syncHydrationNotifications(
   state: HydrationState,
@@ -124,7 +122,10 @@ export async function syncHydrationNotifications(
     };
   }
 
-  await configureNotifications();
+  await configureNotifications(
+    state.reminders.quickActionMl,
+    state.profile.unit
+  );
   const permissions = await Notifications.getPermissionsAsync();
   if (!permissions.granted) {
     return {
@@ -144,16 +145,38 @@ export async function syncHydrationNotifications(
     };
   }
 
+  const todayKey = getLocalDateKey(now);
+  const todayTotalMl = getDailyTotalMl(state.logs, todayKey);
+  const pace = evaluateHydrationPace(
+    todayTotalMl,
+    state.profile.dailyGoalMl,
+    state.reminders,
+    state.profile.unit,
+    now
+  );
+
+  const templateVars = {
+    goalMl: state.profile.dailyGoalMl,
+    consumedMl: todayTotalMl,
+    remainingMl: pace.remainingMl,
+    deficitMl: pace.deficitMl,
+    sipMl: state.reminders.quickActionMl,
+    unit: state.profile.unit,
+  };
+
   const slots = computeReminderSlots(state.reminders);
   let scheduledCount = 0;
 
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i];
-    const copy = GENTLE_REMINDER_MESSAGES[i % GENTLE_REMINDER_MESSAGES.length];
+    const picked = pickNotificationMessage(state.reminders.customMessages, i);
+    const title = formatNotificationTemplate(picked.title, templateVars);
+    const body = formatNotificationTemplate(picked.body, templateVars);
+
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: copy.title,
-        body: copy.body,
+        title,
+        body,
         sound: state.reminders.soundEnabled ? 'default' : undefined,
         categoryIdentifier: HYDRATION_CATEGORY_ID,
         data: { kind: 'scheduled_reminder' },
@@ -172,38 +195,40 @@ export async function syncHydrationNotifications(
 
   // Adaptive Smart Catch-Up Nudge when behind schedule during waking hours
   let smartNudgeScheduled = false;
-  if (state.reminders.smartNudgesEnabled) {
-    const todayKey = getLocalDateKey(now);
-    const todayTotalMl = getDailyTotalMl(state.logs, todayKey);
-    const pace = evaluateHydrationPace(
-      todayTotalMl,
-      state.profile.dailyGoalMl,
-      state.reminders,
-      state.profile.unit,
-      now
+  if (state.reminders.smartNudgesEnabled && pace.status === 'behind') {
+    const smartVars = {
+      ...templateVars,
+      sipMl: pace.suggestedSipMl,
+    };
+    const smartTitle = formatNotificationTemplate(
+      state.reminders.smartNudgeTitle.trim() || 'Smart hydration nudge',
+      smartVars
+    );
+    const smartBody = formatNotificationTemplate(
+      state.reminders.smartNudgeBody.trim() ||
+        "You're {deficit} behind your pace. Have {sip} now to stay hydrated.",
+      smartVars
     );
 
-    if (pace.status === 'behind') {
-      await Notifications.scheduleNotificationAsync({
-        content: {
-          title: 'Smart hydration nudge',
-          body: `You're ${formatVolume(pace.deficitMl, state.profile.unit)} behind your pace. Have a ${formatVolume(pace.suggestedSipMl, state.profile.unit)} glass now to stay hydrated.`,
-          sound: state.reminders.soundEnabled ? 'default' : undefined,
-          categoryIdentifier: HYDRATION_CATEGORY_ID,
-          data: { kind: 'smart_nudge', suggestedMl: pace.suggestedSipMl },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: 20 * 60,
-          repeats: false,
-          ...(Platform.OS === 'android'
-            ? { channelId: HYDRATION_CHANNEL_ID }
-            : {}),
-        },
-      });
-      smartNudgeScheduled = true;
-      scheduledCount += 1;
-    }
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: smartTitle,
+        body: smartBody,
+        sound: state.reminders.soundEnabled ? 'default' : undefined,
+        categoryIdentifier: HYDRATION_CATEGORY_ID,
+        data: { kind: 'smart_nudge', suggestedMl: pace.suggestedSipMl },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 20 * 60,
+        repeats: false,
+        ...(Platform.OS === 'android'
+          ? { channelId: HYDRATION_CHANNEL_ID }
+          : {}),
+      },
+    });
+    smartNudgeScheduled = true;
+    scheduledCount += 1;
   }
 
   return {
@@ -214,16 +239,18 @@ export async function syncHydrationNotifications(
 }
 
 export async function scheduleSnoozeReminder(
-  soundEnabled: boolean
+  soundEnabled: boolean,
+  quickActionMl = 250,
+  unit: VolumeUnit = 'ml'
 ): Promise<void> {
   if (Platform.OS === 'web') {
     return;
   }
-  await configureNotifications();
+  await configureNotifications(quickActionMl, unit);
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Snoozed water reminder',
-      body: 'Ready for that refreshing glass of water now?',
+      body: `Ready for a refreshing ${formatVolume(quickActionMl, unit)} glass now?`,
       sound: soundEnabled ? 'default' : undefined,
       categoryIdentifier: HYDRATION_CATEGORY_ID,
       data: { kind: 'snooze' },
@@ -240,20 +267,37 @@ export async function scheduleSnoozeReminder(
 }
 
 export async function sendTestHydrationNotification(
-  soundEnabled: boolean
+  state: HydrationState
 ): Promise<boolean> {
   if (Platform.OS === 'web') {
     return false;
   }
-  const granted = await requestNotificationPermission();
+  const granted = await requestNotificationPermission(
+    state.reminders.quickActionMl,
+    state.profile.unit
+  );
   if (!granted) {
     return false;
   }
+
+  const now = new Date();
+  const todayTotalMl = getDailyTotalMl(state.logs, getLocalDateKey(now));
+  const remainingMl = Math.max(0, state.profile.dailyGoalMl - todayTotalMl);
+  const picked = pickNotificationMessage(state.reminders.customMessages, 0);
+  const vars = {
+    goalMl: state.profile.dailyGoalMl,
+    consumedMl: todayTotalMl,
+    remainingMl,
+    deficitMl: Math.min(remainingMl, 300),
+    sipMl: state.reminders.quickActionMl,
+    unit: state.profile.unit,
+  };
+
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'HydraFlow test reminder',
-      body: 'Your calm hydration reminders are active. Time for a refreshing sip!',
-      sound: soundEnabled ? 'default' : undefined,
+      title: formatNotificationTemplate(picked.title, vars),
+      body: formatNotificationTemplate(picked.body, vars),
+      sound: state.reminders.soundEnabled ? 'default' : undefined,
       categoryIdentifier: HYDRATION_CATEGORY_ID,
       data: { kind: 'test' },
     },

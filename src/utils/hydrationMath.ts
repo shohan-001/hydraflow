@@ -1,6 +1,7 @@
 import {
   ActivityLevel,
   ClimateType,
+  CustomNotificationMessage,
   DailyStat,
   DrinkLog,
   HydrationPaceEvaluation,
@@ -413,3 +414,61 @@ export function computeWeeklySummary(
     days,
   };
 }
+
+export interface NotificationTemplateVars {
+  goalMl: number;
+  consumedMl: number;
+  remainingMl: number;
+  deficitMl: number;
+  sipMl: number;
+  unit: VolumeUnit;
+}
+
+/**
+ * Replaces optional placeholders ({goal}, {consumed}, {remaining}, {deficit}, {sip})
+ * inside a custom notification title or body. Plain messages without placeholders
+ * are returned untouched.
+ */
+export function formatNotificationTemplate(
+  template: string,
+  vars: NotificationTemplateVars
+): string {
+  const replacements: Record<string, string> = {
+    '{goal}': formatVolume(vars.goalMl, vars.unit),
+    '{consumed}': formatVolume(vars.consumedMl, vars.unit),
+    '{remaining}': formatVolume(vars.remainingMl, vars.unit),
+    '{deficit}': formatVolume(vars.deficitMl, vars.unit),
+    '{sip}': formatVolume(vars.sipMl, vars.unit),
+  };
+
+  return template.replace(
+    /\{(goal|consumed|remaining|deficit|sip)\}/gi,
+    (match) => replacements[match.toLowerCase()] ?? match
+  );
+}
+
+/**
+ * Safely picks a notification message for a given slot index, filtering out blank
+ * messages and falling back to a default copy if none are configured.
+ */
+export function pickNotificationMessage(
+  messages: CustomNotificationMessage[],
+  index: number,
+  fallback: { title: string; body: string } = {
+    title: 'Time for a refreshing sip',
+    body: 'A quick glass of water keeps your focus sharp and energy steady.',
+  }
+): { title: string; body: string } {
+  const valid = messages.filter(
+    (m) => m.title.trim().length > 0 || m.body.trim().length > 0
+  );
+  if (valid.length === 0) {
+    return fallback;
+  }
+  const chosen = valid[((index % valid.length) + valid.length) % valid.length];
+  return {
+    title: chosen.title.trim() || fallback.title,
+    body: chosen.body.trim() || fallback.body,
+  };
+}
+

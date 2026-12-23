@@ -4,9 +4,11 @@ import {
   computeReminderSlots,
   computeWeeklySummary,
   evaluateHydrationPace,
+  formatNotificationTemplate,
   formatVolume,
   mlToOz,
   ozToMl,
+  pickNotificationMessage,
 } from '../hydrationMath';
 import { DrinkLog, ReminderSettings } from '../../types/hydration';
 
@@ -19,13 +21,18 @@ const BASE_REMINDERS: ReminderSettings = {
   sleepMinute: 30,
   smartNudgesEnabled: true,
   soundEnabled: true,
+  customMessages: [
+    { id: 'm1', title: 'Sip now', body: 'Grab {sip}!' },
+    { id: 'm2', title: 'Hydrate', body: 'Goal: {goal}' },
+  ],
+  smartNudgeTitle: 'Catch up',
+  smartNudgeBody: '{deficit} behind — drink {sip}',
+  quickActionMl: 250,
 };
 
 describe('calculateRecommendedGoalMl', () => {
   it('calculates goal from weight, activity level, and climate', () => {
-    // 70 * 35 = 2450, moderate (+350) = 2800, temperate (+0) = 2800
     expect(calculateRecommendedGoalMl(70, 'moderate', 'temperate')).toBe(2800);
-    // 80 * 35 = 2800, active (+650) = 3450, hot (+500) = 3950
     expect(calculateRecommendedGoalMl(80, 'active', 'hot')).toBe(3950);
   });
 
@@ -74,7 +81,6 @@ describe('evaluateHydrationPace', () => {
   });
 
   it('triggers a gentle catch-up nudge when behind schedule mid-day', () => {
-    // 15:00 is halfway through 07:30 -> 22:30 (expected ~1250 ml of 2500 ml)
     const afternoon = new Date(2026, 11, 23, 15, 0);
     const pace = evaluateHydrationPace(400, 2500, BASE_REMINDERS, 'ml', afternoon);
 
@@ -95,21 +101,18 @@ describe('computeWeeklySummary', () => {
   it('preserves active streak through yesterday if today is still in progress', () => {
     const ref = new Date(2026, 11, 23, 10, 0);
     const logs: DrinkLog[] = [
-      // Yesterday (Dec 22): 2500 ml -> met
       {
         id: '1',
         amountMl: 2500,
         timestamp: new Date(2026, 11, 22, 14, 0).toISOString(),
         label: 'Water',
       },
-      // Dec 21: 2600 ml -> met
       {
         id: '2',
         amountMl: 2600,
         timestamp: new Date(2026, 11, 21, 14, 0).toISOString(),
         label: 'Water',
       },
-      // Today (Dec 23): only 500 ml so far
       {
         id: '3',
         amountMl: 500,
@@ -136,16 +139,69 @@ describe('computeWeeklySummary', () => {
     });
 
     const logs: DrinkLog[] = [
-      // 3-day streak earlier in month: Dec 10, 11, 12
       makeDay(10, 2500),
       makeDay(11, 2500),
       makeDay(12, 2500),
-      // Today met (1-day current streak)
       makeDay(23, 2500),
     ];
 
     const summary = computeWeeklySummary(logs, 2500, ref);
     expect(summary.currentStreak).toBe(1);
     expect(summary.bestStreak).toBe(3);
+  });
+});
+
+describe('custom notification templates & rotation', () => {
+  it('interpolates dynamic placeholders cleanly in ml and oz', () => {
+    const msgMl = formatNotificationTemplate(
+      'Drink {sip} now ({remaining} of {goal} left, {deficit} behind)',
+      {
+        goalMl: 2800,
+        consumedMl: 1000,
+        remainingMl: 1800,
+        deficitMl: 350,
+        sipMl: 250,
+        unit: 'ml',
+      }
+    );
+    expect(msgMl).toBe('Drink 250 ml now (1800 ml of 2800 ml left, 350 ml behind)');
+
+    const msgOz = formatNotificationTemplate('Have {sip} ({consumed} logged)', {
+      goalMl: 2800,
+      consumedMl: 500,
+      remainingMl: 2300,
+      deficitMl: 0,
+      sipMl: 250,
+      unit: 'oz',
+    });
+    expect(msgOz).toBe('Have 8.5 oz (16.9 oz logged)');
+  });
+
+  it('leaves plain custom messages untouched', () => {
+    const plain = formatNotificationTemplate('Drink water right now!', {
+      goalMl: 2500,
+      consumedMl: 0,
+      remainingMl: 2500,
+      deficitMl: 0,
+      sipMl: 250,
+      unit: 'ml',
+    });
+    expect(plain).toBe('Drink water right now!');
+  });
+
+  it('rotates custom messages safely and falls back when empty', () => {
+    const msgs = [
+      { id: '1', title: 'First', body: 'Body 1' },
+      { id: '2', title: 'Second', body: 'Body 2' },
+    ];
+    expect(pickNotificationMessage(msgs, 0).title).toBe('First');
+    expect(pickNotificationMessage(msgs, 1).title).toBe('Second');
+    expect(pickNotificationMessage(msgs, 2).title).toBe('First');
+
+    const fallback = pickNotificationMessage([], 0, {
+      title: 'Fallback Title',
+      body: 'Fallback Body',
+    });
+    expect(fallback).toEqual({ title: 'Fallback Title', body: 'Fallback Body' });
   });
 });

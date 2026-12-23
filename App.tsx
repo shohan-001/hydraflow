@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,7 +17,7 @@ import { HydrationProvider, useHydration } from './src/context/HydrationContext'
 import { TodayScreen } from './src/screens/TodayScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
-import { COLORS } from './src/theme/colors';
+import { ThemeColors } from './src/theme/colors';
 
 type TabKey = 'today' | 'history' | 'settings';
 
@@ -44,13 +44,15 @@ const TABS: {
 
 const AppShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabKey>('today');
-  const { isLoaded } = useHydration();
+  const { isLoaded, isDark, theme } = useHydration();
   const insets = useSafeAreaInsets();
+  const styles = useMemo(() => createStyles(theme), [theme]);
 
   if (!isLoaded) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.oceanPrimary} />
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color={theme.oceanPrimary} />
         <Text style={styles.loadingText}>Preparing HydraFlow…</Text>
       </View>
     );
@@ -58,7 +60,7 @@ const AppShell: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <View style={styles.content}>
         {activeTab === 'today' && <TodayScreen />}
         {activeTab === 'history' && <HistoryScreen />}
@@ -87,7 +89,7 @@ const AppShell: React.FC = () => {
                 <Ionicons
                   name={isActive ? tab.activeIcon : tab.icon}
                   size={21}
-                  color={isActive ? COLORS.oceanPrimary : COLORS.textMuted}
+                  color={isActive ? theme.oceanDeep : theme.textMuted}
                 />
               </View>
               <Text
@@ -113,59 +115,60 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  content: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    paddingTop: 8,
-    paddingHorizontal: 12,
-    shadowColor: COLORS.oceanPrimary,
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 3,
-  },
-  tabPill: {
-    paddingHorizontal: 18,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  tabPillActive: {
-    backgroundColor: COLORS.surfaceTint,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: COLORS.textMuted,
-  },
-  tabLabelActive: {
-    color: COLORS.oceanDeep,
-    fontWeight: '700',
-  },
-});
+const createStyles = (theme: ThemeColors) =>
+  StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      flex: 1,
+    },
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: theme.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 12,
+    },
+    loadingText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.textSecondary,
+    },
+    tabBar: {
+      flexDirection: 'row',
+      backgroundColor: theme.surface,
+      borderTopWidth: 1,
+      borderTopColor: theme.border,
+      paddingTop: 8,
+      paddingHorizontal: 12,
+      shadowColor: theme.oceanPrimary,
+      shadowOffset: { width: 0, height: -4 },
+      shadowOpacity: theme.isDark ? 0.16 : 0.05,
+      shadowRadius: 12,
+      elevation: 8,
+    },
+    tabItem: {
+      flex: 1,
+      alignItems: 'center',
+      gap: 3,
+    },
+    tabPill: {
+      paddingHorizontal: 18,
+      paddingVertical: 5,
+      borderRadius: 999,
+    },
+    tabPillActive: {
+      backgroundColor: theme.surfaceTint,
+    },
+    tabLabel: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.textMuted,
+    },
+    tabLabelActive: {
+      color: theme.oceanDeep,
+      fontWeight: '700',
+    },
+  });
