@@ -30,9 +30,9 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
-        <Text style={styles.title}>Last 7 Days</Text>
+        <Text style={styles.title}>LAST 7 DAYS</Text>
         <Text style={styles.goalLegend}>
-          Goal: {formatVolume(goalMl, unit)}
+          Goal {formatVolume(goalMl, unit)}
         </Text>
       </View>
 
@@ -62,7 +62,7 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
                       styles.barFill,
                       { height: barHeight },
                       day.goalMet ? styles.barGoalMet : styles.barDefault,
-                      isSelected && styles.barSelected,
+                      !isSelected && styles.barDimmed,
                     ]}
                   />
                 </View>
@@ -77,6 +77,12 @@ export const WeeklyBarChart: React.FC<WeeklyBarChartProps> = ({
                 <Text style={styles.pctLabel}>
                   {day.percentage > 0 ? `${Math.min(day.percentage, 999)}%` : '—'}
                 </Text>
+                <View
+                  style={[
+                    styles.selectDot,
+                    isSelected && styles.selectDotActive,
+                  ]}
+                />
               </Pressable>
             );
           })}
@@ -99,17 +105,18 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: 16,
+      marginBottom: 18,
     },
     title: {
-      fontSize: 16,
+      fontSize: 12,
       fontWeight: '700',
-      color: theme.textPrimary,
+      letterSpacing: 0.6,
+      color: theme.textMuted,
     },
     goalLegend: {
       fontSize: 12,
       fontWeight: '600',
-      color: theme.oceanDeep,
+      color: theme.textSecondary,
       fontVariant: ['tabular-nums'],
     },
     chartArea: {
@@ -119,12 +126,12 @@ const createStyles = (theme: ThemeColors) =>
       position: 'absolute',
       left: 0,
       right: 0,
-      borderTopWidth: 1.5,
+      borderTopWidth: 1,
       borderStyle: 'dashed',
-      borderColor: theme.isDark ? '#38BDF8' : theme.seafoam,
-      marginBottom: 38,
+      borderColor: theme.textMuted,
+      marginBottom: 46,
       zIndex: 1,
-      opacity: theme.isDark ? 0.55 : 1,
+      opacity: 0.45,
     },
     barsRow: {
       flexDirection: 'row',
@@ -139,26 +146,25 @@ const createStyles = (theme: ThemeColors) =>
     },
     barTrack: {
       width: '100%',
-      maxWidth: 32,
+      maxWidth: 26,
       height: CHART_HEIGHT,
       backgroundColor: theme.surfaceSoft,
-      borderRadius: 10,
+      borderRadius: 8,
       justifyContent: 'flex-end',
       overflow: 'hidden',
     },
     barFill: {
       width: '100%',
-      borderRadius: 10,
+      borderRadius: 8,
     },
     barDefault: {
-      backgroundColor: theme.isDark ? '#0EA5E9' : theme.aqua,
+      backgroundColor: theme.oceanPrimary,
     },
     barGoalMet: {
       backgroundColor: theme.teal,
     },
-    barSelected: {
-      borderWidth: 2,
-      borderColor: theme.isDark ? '#F0F8FF' : theme.oceanDeep,
+    barDimmed: {
+      opacity: 0.55,
     },
     dayLabel: {
       marginTop: 8,
@@ -167,7 +173,7 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.textSecondary,
     },
     dayLabelSelected: {
-      color: theme.oceanDeep,
+      color: theme.textPrimary,
       fontWeight: '800',
     },
     pctLabel: {
@@ -175,5 +181,15 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 10,
       color: theme.textMuted,
       fontVariant: ['tabular-nums'],
+    },
+    selectDot: {
+      marginTop: 4,
+      width: 4,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: 'transparent',
+    },
+    selectDotActive: {
+      backgroundColor: theme.oceanPrimary,
     },
   });

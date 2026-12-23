@@ -23,33 +23,23 @@ export const SmartPaceBanner: React.FC<SmartPaceBannerProps> = ({
   const statusPalette = useMemo(
     () => ({
       goal_reached: {
-        bg: theme.successSoft,
-        border: theme.successBorder,
         accent: theme.success,
         icon: 'checkmark-circle' as const,
       },
       ahead: {
-        bg: theme.tealSoft,
-        border: theme.tealBorder,
         accent: theme.teal,
-        icon: 'sparkles' as const,
+        icon: 'trending-up' as const,
       },
       on_track: {
-        bg: theme.surfaceTint,
-        border: theme.onTrackBorder,
-        accent: theme.oceanDeep,
+        accent: theme.oceanPrimary,
         icon: 'water' as const,
       },
       behind: {
-        bg: theme.amberSoft,
-        border: theme.amberBorder,
         accent: theme.amber,
-        icon: 'notifications-outline' as const,
+        icon: 'time-outline' as const,
       },
       quiet_hours: {
-        bg: theme.quietBg,
-        border: theme.quietBorder,
-        accent: theme.textSecondary,
+        accent: theme.textMuted,
         icon: 'moon-outline' as const,
       },
     }),
@@ -59,42 +49,38 @@ export const SmartPaceBanner: React.FC<SmartPaceBannerProps> = ({
   const palette = statusPalette[pace.status];
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: palette.bg, borderColor: palette.border },
-      ]}
-    >
-      <View style={styles.row}>
-        <View style={styles.iconWrap}>
-          <Ionicons name={palette.icon} size={20} color={palette.accent} />
-        </View>
-        <View style={styles.textWrap}>
+    <View style={styles.card}>
+      <View style={[styles.accentRail, { backgroundColor: palette.accent }]} />
+      <View style={styles.body}>
+        <View style={styles.headerRow}>
+          <Ionicons name={palette.icon} size={16} color={palette.accent} />
           <Text style={[styles.headline, { color: palette.accent }]}>
             {pace.headline}
           </Text>
-          <Text style={styles.message}>{pace.message}</Text>
         </View>
-      </View>
+        <Text style={styles.message}>{pace.message}</Text>
 
-      {pace.status === 'behind' && pace.suggestedSipMl > 0 && onQuickCatchUp && (
-        <Pressable
-          onPress={() => onQuickCatchUp(pace.suggestedSipMl)}
-          style={({ pressed }) => [
-            styles.catchUpBtn,
-            pressed && styles.catchUpBtnPressed,
-          ]}
-        >
-          <Ionicons
-            name="add-circle"
-            size={16}
-            color={theme.isDark ? '#0B1622' : '#FFFFFF'}
-          />
-          <Text style={styles.catchUpText}>
-            Log {formatVolume(pace.suggestedSipMl, unit)} now
-          </Text>
-        </Pressable>
-      )}
+        {pace.status === 'behind' &&
+          pace.suggestedSipMl > 0 &&
+          onQuickCatchUp && (
+            <Pressable
+              onPress={() => onQuickCatchUp(pace.suggestedSipMl)}
+              style={({ pressed }) => [
+                styles.catchUpBtn,
+                pressed && styles.catchUpBtnPressed,
+              ]}
+            >
+              <Ionicons
+                name="add"
+                size={16}
+                color={theme.isDark ? '#0A0D12' : '#FFFFFF'}
+              />
+              <Text style={styles.catchUpText}>
+                Log {formatVolume(pace.suggestedSipMl, unit)}
+              </Text>
+            </Pressable>
+          )}
+      </View>
     </View>
   );
 };
@@ -102,54 +88,55 @@ export const SmartPaceBanner: React.FC<SmartPaceBannerProps> = ({
 const createStyles = (theme: ThemeColors) =>
   StyleSheet.create({
     card: {
+      flexDirection: 'row',
+      backgroundColor: theme.surface,
       borderRadius: RADII.lg,
       borderWidth: 1,
-      padding: 14,
+      borderColor: theme.border,
+      overflow: 'hidden',
     },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 12,
+    accentRail: {
+      width: 3.5,
     },
-    iconWrap: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: theme.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 1,
-    },
-    textWrap: {
+    body: {
       flex: 1,
+      paddingVertical: 14,
+      paddingHorizontal: 15,
+      gap: 4,
     },
-    headline: {
-      fontSize: 14,
-      fontWeight: '700',
-      marginBottom: 2,
-    },
-    message: {
-      fontSize: 13,
-      lineHeight: 18,
-      color: theme.textPrimary,
-    },
-    catchUpBtn: {
-      marginTop: 12,
-      alignSelf: 'flex-start',
+    headerRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      backgroundColor: theme.amber,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
+    },
+    headline: {
+      fontSize: 13,
+      fontWeight: '700',
+      letterSpacing: -0.1,
+    },
+    message: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.textSecondary,
+    },
+    catchUpBtn: {
+      marginTop: 8,
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      backgroundColor: theme.textPrimary,
+      paddingHorizontal: 13,
+      paddingVertical: 7,
       borderRadius: RADII.pill,
     },
     catchUpBtnPressed: {
-      opacity: 0.85,
+      opacity: 0.82,
+      transform: [{ scale: 0.98 }],
     },
     catchUpText: {
-      color: theme.isDark ? '#0B1622' : '#FFFFFF',
-      fontSize: 13,
+      color: theme.isDark ? '#0A0D12' : '#FFFFFF',
+      fontSize: 12,
       fontWeight: '700',
     },
   });

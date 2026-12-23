@@ -859,17 +859,17 @@ const createStyles = (theme: ThemeColors) =>
     },
     content: {
       padding: SPACING.lg,
-      gap: 18,
+      gap: 20,
       paddingBottom: 40,
     },
     header: {
-      gap: 4,
+      gap: 3,
     },
     title: {
-      fontSize: 24,
+      fontSize: 28,
       fontWeight: '800',
       color: theme.textPrimary,
-      letterSpacing: -0.4,
+      letterSpacing: -0.7,
     },
     subtitle: {
       fontSize: 13,
@@ -889,8 +889,9 @@ const createStyles = (theme: ThemeColors) =>
       gap: 8,
     },
     cardTitle: {
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: '700',
+      letterSpacing: -0.2,
       color: theme.textPrimary,
     },
     rowBetween: {
@@ -997,9 +998,11 @@ const createStyles = (theme: ThemeColors) =>
       justifyContent: 'center',
     },
     smartNudgeBox: {
-      backgroundColor: theme.amberSoft,
+      backgroundColor: theme.background,
       borderWidth: 1,
-      borderColor: theme.amberBorder,
+      borderColor: theme.border,
+      borderLeftWidth: 3,
+      borderLeftColor: theme.amber,
       borderRadius: RADII.md,
       padding: 12,
       gap: 4,

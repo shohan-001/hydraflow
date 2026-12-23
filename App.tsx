@@ -79,19 +79,24 @@ const AppShell: React.FC = () => {
             <Pressable
               key={tab.key}
               onPress={() => setActiveTab(tab.key)}
-              style={styles.tabItem}
+              style={({ pressed }) => [
+                styles.tabItem,
+                pressed && { opacity: 0.7 },
+              ]}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
             >
               <View
-                style={[styles.tabPill, isActive && styles.tabPillActive]}
-              >
-                <Ionicons
-                  name={isActive ? tab.activeIcon : tab.icon}
-                  size={21}
-                  color={isActive ? theme.oceanDeep : theme.textMuted}
-                />
-              </View>
+                style={[
+                  styles.tabIndicator,
+                  isActive && styles.tabIndicatorActive,
+                ]}
+              />
+              <Ionicons
+                name={isActive ? tab.activeIcon : tab.icon}
+                size={22}
+                color={isActive ? theme.oceanPrimary : theme.textMuted}
+              />
               <Text
                 style={[styles.tabLabel, isActive && styles.tabLabelActive]}
               >
@@ -135,40 +140,40 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 14,
       fontWeight: '600',
       color: theme.textSecondary,
+      letterSpacing: -0.1,
     },
     tabBar: {
       flexDirection: 'row',
       backgroundColor: theme.surface,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.border,
-      paddingTop: 8,
-      paddingHorizontal: 12,
-      shadowColor: theme.oceanPrimary,
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: theme.isDark ? 0.16 : 0.05,
-      shadowRadius: 12,
-      elevation: 8,
+      paddingTop: 6,
+      paddingHorizontal: 16,
     },
     tabItem: {
       flex: 1,
       alignItems: 'center',
-      gap: 3,
+      gap: 4,
+      paddingTop: 2,
     },
-    tabPill: {
-      paddingHorizontal: 18,
-      paddingVertical: 5,
+    tabIndicator: {
+      width: 22,
+      height: 3,
       borderRadius: 999,
+      backgroundColor: 'transparent',
+      marginBottom: 4,
     },
-    tabPillActive: {
-      backgroundColor: theme.surfaceTint,
+    tabIndicatorActive: {
+      backgroundColor: theme.oceanPrimary,
     },
     tabLabel: {
       fontSize: 11,
       fontWeight: '600',
       color: theme.textMuted,
+      letterSpacing: 0.1,
     },
     tabLabelActive: {
-      color: theme.oceanDeep,
+      color: theme.textPrimary,
       fontWeight: '700',
     },
   });

@@ -55,7 +55,11 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({
               pressed && styles.pressed,
             ]}
           >
-            <Ionicons name="add" size={15} color={theme.oceanDeep} />
+            <Ionicons
+              name="add"
+              size={15}
+              color={theme.isDark ? '#0A0D12' : '#FFFFFF'}
+            />
             <Text style={styles.chipPrimaryText}>Custom</Text>
           </Pressable>
         </View>
@@ -71,12 +75,13 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({
               pressed && styles.cardPressed,
             ]}
           >
-            <View style={styles.iconCircle}>
+            <View style={styles.cardTop}>
               <Ionicons
                 name={preset.icon}
-                size={22}
-                color={theme.oceanDeep}
+                size={20}
+                color={theme.oceanPrimary}
               />
+              <Ionicons name="add" size={16} color={theme.textMuted} />
             </View>
             <View style={styles.cardBody}>
               <Text style={styles.amountText}>
@@ -104,9 +109,11 @@ const createStyles = (theme: ThemeColors) =>
       justifyContent: 'space-between',
     },
     sectionTitle: {
-      fontSize: 16,
+      fontSize: 13,
       fontWeight: '700',
-      color: theme.textPrimary,
+      letterSpacing: 0.6,
+      textTransform: 'uppercase',
+      color: theme.textMuted,
     },
     headerActions: {
       flexDirection: 'row',
@@ -117,7 +124,7 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      paddingHorizontal: 11,
+      paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: RADII.pill,
       backgroundColor: theme.surface,
@@ -125,8 +132,8 @@ const createStyles = (theme: ThemeColors) =>
       borderColor: theme.border,
     },
     chipPrimary: {
-      backgroundColor: theme.surfaceTint,
-      borderColor: theme.iceMist,
+      backgroundColor: theme.textPrimary,
+      borderColor: theme.textPrimary,
     },
     chipButtonText: {
       fontSize: 12,
@@ -136,7 +143,7 @@ const createStyles = (theme: ThemeColors) =>
     chipPrimaryText: {
       fontSize: 12,
       fontWeight: '700',
-      color: theme.oceanDeep,
+      color: theme.isDark ? '#0A0D12' : '#FFFFFF',
     },
     grid: {
       flexDirection: 'row',
@@ -144,50 +151,42 @@ const createStyles = (theme: ThemeColors) =>
       gap: 10,
     },
     card: {
-      width: '48.3%',
+      width: '48.2%',
       flexGrow: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
       backgroundColor: theme.surface,
       borderRadius: RADII.lg,
       paddingVertical: 14,
-      paddingHorizontal: 14,
+      paddingHorizontal: 15,
       borderWidth: 1,
       borderColor: theme.border,
-      shadowColor: theme.oceanPrimary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: theme.isDark ? 0.14 : 0.06,
-      shadowRadius: 10,
-      elevation: 2,
+      gap: 12,
     },
     cardPressed: {
       backgroundColor: theme.surfaceSoft,
-      transform: [{ scale: 0.98 }],
+      borderColor: theme.oceanPrimary,
+      transform: [{ scale: 0.975 }],
     },
     pressed: {
-      opacity: 0.75,
+      opacity: 0.72,
     },
-    iconCircle: {
-      width: 42,
-      height: 42,
-      borderRadius: 14,
-      backgroundColor: theme.surfaceTint,
+    cardTop: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'space-between',
     },
     cardBody: {
-      flex: 1,
+      gap: 2,
     },
     amountText: {
-      fontSize: 15,
-      fontWeight: '700',
+      fontSize: 18,
+      fontWeight: '800',
+      letterSpacing: -0.4,
       color: theme.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     labelText: {
       fontSize: 12,
+      fontWeight: '500',
       color: theme.textSecondary,
-      marginTop: 2,
     },
   });

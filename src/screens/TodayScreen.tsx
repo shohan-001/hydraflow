@@ -10,7 +10,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useHydration } from '../context/HydrationContext';
 import { WaterWaveGauge } from '../components/WaterWaveGauge';
@@ -94,18 +93,19 @@ export const TodayScreen: React.FC = () => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      <LinearGradient
-        colors={[theme.heroGradStart, theme.heroGradEnd]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.heroHeader}
-      >
+      <View style={styles.heroHeader}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.greetingText}>{greeting}</Text>
+            <Text style={styles.greetingText}>{greeting.toUpperCase()}</Text>
             <Text style={styles.brandTitle}>HydraFlow</Text>
           </View>
           <View style={styles.headerRight}>
+            <View style={styles.streakBadge}>
+              <Ionicons name="flame" size={15} color={theme.amber} />
+              <Text style={styles.streakBadgeText}>
+                {weeklySummary.currentStreak}d
+              </Text>
+            </View>
             <Pressable
               onPress={toggleDarkMode}
               accessibilityLabel={
@@ -113,31 +113,16 @@ export const TodayScreen: React.FC = () => {
               }
               style={({ pressed }) => [
                 styles.themeBtn,
-                pressed && { opacity: 0.75 },
+                pressed && { opacity: 0.7 },
               ]}
             >
               <Ionicons
                 name={isDark ? 'sunny-outline' : 'moon-outline'}
                 size={18}
-                color={theme.oceanDeep}
+                color={theme.textSecondary}
               />
             </Pressable>
-            <View style={styles.streakBadge}>
-              <Ionicons name="flame" size={16} color={theme.oceanPrimary} />
-              <Text style={styles.streakBadgeText}>
-                {weeklySummary.currentStreak}d streak
-              </Text>
-            </View>
           </View>
-        </View>
-
-        <View style={styles.nextReminderPill}>
-          <Ionicons
-            name="notifications-outline"
-            size={14}
-            color={theme.oceanDeep}
-          />
-          <Text style={styles.nextReminderText}>{nextReminderLabel}</Text>
         </View>
 
         {permissionStatus !== 'granted' &&
@@ -151,12 +136,12 @@ export const TodayScreen: React.FC = () => {
               ]}
             >
               <Ionicons
-                name="notifications-off-outline"
+                name="notifications-outline"
                 size={16}
-                color={theme.oceanDeep}
+                color={theme.oceanPrimary}
               />
               <Text style={styles.permissionText}>
-                Enable notifications so HydraFlow can gently remind you to drink.
+                Enable notifications for gentle hydration reminders.
               </Text>
               <Text style={styles.permissionCta}>Allow</Text>
             </Pressable>
@@ -169,8 +154,16 @@ export const TodayScreen: React.FC = () => {
             unit={unit}
             theme={theme}
           />
+          <View style={styles.nextReminderRow}>
+            <Ionicons
+              name="notifications-outline"
+              size={13}
+              color={theme.textMuted}
+            />
+            <Text style={styles.nextReminderText}>{nextReminderLabel}</Text>
+          </View>
         </View>
-      </LinearGradient>
+      </View>
 
       <View style={styles.bodySection}>
         <SmartPaceBanner
@@ -192,9 +185,9 @@ export const TodayScreen: React.FC = () => {
 
         <View style={styles.logSection}>
           <View style={styles.logHeader}>
-            <Text style={styles.sectionTitle}>Today&apos;s Log</Text>
+            <Text style={styles.sectionTitle}>TODAY&apos;S LOG</Text>
             <Text style={styles.logCount}>
-              {todayLogs.length} {todayLogs.length === 1 ? 'drink' : 'drinks'}
+              {todayLogs.length} {todayLogs.length === 1 ? 'entry' : 'entries'}
             </Text>
           </View>
 
@@ -202,24 +195,28 @@ export const TodayScreen: React.FC = () => {
             <View style={styles.emptyCard}>
               <Ionicons
                 name="water-outline"
-                size={28}
-                color={theme.cerulean}
+                size={24}
+                color={theme.textMuted}
               />
-              <Text style={styles.emptyTitle}>No drinks logged yet today</Text>
+              <Text style={styles.emptyTitle}>No water logged yet</Text>
               <Text style={styles.emptySubtitle}>
-                Tap any cup above to start your hydration flow.
+                Tap a preset above to record your first glass.
               </Text>
             </View>
           ) : (
             <View style={styles.logList}>
-              {todayLogs.map((entry) => {
+              {todayLogs.map((entry, idx) => {
                 const date = new Date(entry.timestamp);
                 const timeStr = formatTime24To12(
                   date.getHours(),
                   date.getMinutes()
                 );
+                const isLast = idx === todayLogs.length - 1;
                 return (
-                  <View key={entry.id} style={styles.logRow}>
+                  <View
+                    key={entry.id}
+                    style={[styles.logRow, isLast && styles.logRowLast]}
+                  >
                     <View style={styles.logDot} />
                     <View style={styles.logInfo}>
                       <Text style={styles.logLabel}>{entry.label}</Text>
@@ -238,8 +235,8 @@ export const TodayScreen: React.FC = () => {
                       ]}
                     >
                       <Ionicons
-                        name="close-circle-outline"
-                        size={20}
+                        name="close"
+                        size={17}
                         color={theme.textMuted}
                       />
                     </Pressable>
@@ -324,7 +321,7 @@ const createStyles = (theme: ThemeColors) =>
     heroHeader: {
       paddingHorizontal: SPACING.lg,
       paddingTop: SPACING.md,
-      paddingBottom: SPACING.lg,
+      paddingBottom: 18,
     },
     headerTop: {
       flexDirection: 'row',
@@ -347,22 +344,24 @@ const createStyles = (theme: ThemeColors) =>
       justifyContent: 'center',
     },
     greetingText: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: theme.textSecondary,
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 0.9,
+      color: theme.textMuted,
+      marginBottom: 2,
     },
     brandTitle: {
-      fontSize: 26,
+      fontSize: 28,
       fontWeight: '800',
       color: theme.textPrimary,
-      letterSpacing: -0.5,
+      letterSpacing: -0.7,
     },
     streakBadge: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 5,
+      gap: 4,
       backgroundColor: theme.surface,
-      paddingHorizontal: 12,
+      paddingHorizontal: 11,
       paddingVertical: 7,
       borderRadius: RADII.pill,
       borderWidth: 1,
@@ -371,44 +370,37 @@ const createStyles = (theme: ThemeColors) =>
     streakBadgeText: {
       fontSize: 13,
       fontWeight: '700',
-      color: theme.oceanDeep,
+      color: theme.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    nextReminderPill: {
-      alignSelf: 'flex-start',
+    nextReminderRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      marginTop: 10,
-      backgroundColor: theme.surfaceTranslucent,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: RADII.pill,
-      borderWidth: 1,
-      borderColor: theme.border,
+      gap: 5,
+      marginTop: 14,
     },
     nextReminderText: {
       fontSize: 12,
-      fontWeight: '600',
-      color: theme.oceanDeep,
+      fontWeight: '500',
+      color: theme.textMuted,
     },
     permissionBanner: {
-      marginTop: 12,
+      marginTop: 14,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       backgroundColor: theme.surface,
       borderWidth: 1,
-      borderColor: theme.iceMist,
+      borderColor: theme.border,
       borderRadius: RADII.md,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 11,
     },
     permissionText: {
       flex: 1,
       fontSize: 12,
       lineHeight: 17,
-      color: theme.textPrimary,
+      color: theme.textSecondary,
     },
     permissionCta: {
       fontSize: 12,
@@ -416,12 +408,12 @@ const createStyles = (theme: ThemeColors) =>
       color: theme.oceanPrimary,
     },
     gaugeWrap: {
-      marginTop: 20,
+      marginTop: 22,
       alignItems: 'center',
     },
     bodySection: {
       paddingHorizontal: SPACING.lg,
-      gap: 20,
+      gap: 22,
     },
     logSection: {
       gap: 10,
@@ -432,21 +424,23 @@ const createStyles = (theme: ThemeColors) =>
       justifyContent: 'space-between',
     },
     sectionTitle: {
-      fontSize: 16,
+      fontSize: 13,
       fontWeight: '700',
-      color: theme.textPrimary,
+      letterSpacing: 0.6,
+      color: theme.textMuted,
     },
     logCount: {
       fontSize: 12,
       fontWeight: '600',
       color: theme.textMuted,
+      fontVariant: ['tabular-nums'],
     },
     emptyCard: {
       backgroundColor: theme.surface,
       borderRadius: RADII.lg,
       borderWidth: 1,
       borderColor: theme.border,
-      paddingVertical: 26,
+      paddingVertical: 28,
       paddingHorizontal: 20,
       alignItems: 'center',
       gap: 6,
@@ -455,6 +449,7 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 14,
       fontWeight: '700',
       color: theme.textPrimary,
+      marginTop: 2,
     },
     emptySubtitle: {
       fontSize: 13,
@@ -472,16 +467,19 @@ const createStyles = (theme: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: 13,
-      paddingHorizontal: 14,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.borderSubtle,
-      gap: 10,
+      paddingHorizontal: 15,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.border,
+      gap: 12,
+    },
+    logRowLast: {
+      borderBottomWidth: 0,
     },
     logDot: {
-      width: 8,
-      height: 8,
+      width: 7,
+      height: 7,
       borderRadius: 4,
-      backgroundColor: theme.cerulean,
+      backgroundColor: theme.oceanPrimary,
     },
     logInfo: {
       flex: 1,
@@ -495,11 +493,12 @@ const createStyles = (theme: ThemeColors) =>
       fontSize: 12,
       color: theme.textMuted,
       marginTop: 1,
+      fontVariant: ['tabular-nums'],
     },
     logAmount: {
       fontSize: 14,
       fontWeight: '700',
-      color: theme.oceanDeep,
+      color: theme.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     deleteBtn: {
@@ -522,6 +521,7 @@ const createStyles = (theme: ThemeColors) =>
     modalTitle: {
       fontSize: 19,
       fontWeight: '700',
+      letterSpacing: -0.3,
       color: theme.textPrimary,
     },
     modalSubtitle: {

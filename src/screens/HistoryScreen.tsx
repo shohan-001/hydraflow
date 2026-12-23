@@ -43,53 +43,66 @@ export const HistoryScreen: React.FC = () => {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={styles.title}>Hydration History</Text>
-        <Text style={styles.subtitle}>
-          Consistency builds effortless hydration habits.
-        </Text>
+        <Text style={styles.eyebrow}>ANALYTICS</Text>
+        <Text style={styles.title}>History</Text>
       </View>
 
       <View style={styles.kpiGrid}>
-        <View style={[styles.kpiCard, styles.kpiCardPrimary]}>
-          <View style={styles.kpiIconWrapPrimary}>
-            <Ionicons name="flame" size={20} color="#FFFFFF" />
-          </View>
-          <Text style={styles.kpiValueLight}>
-            {weeklySummary.currentStreak}{' '}
-            {weeklySummary.currentStreak === 1 ? 'day' : 'days'}
-          </Text>
-          <Text style={styles.kpiLabelLight}>Current Streak</Text>
-        </View>
-
         <View style={styles.kpiCard}>
-          <View style={styles.kpiIconWrap}>
-            <Ionicons name="trophy-outline" size={20} color={theme.oceanDeep} />
+          <View style={styles.kpiTopRow}>
+            <Text style={styles.kpiLabel}>CURRENT STREAK</Text>
+            <Ionicons name="flame" size={16} color={theme.amber} />
           </View>
           <Text style={styles.kpiValue}>
-            {weeklySummary.bestStreak}{' '}
-            {weeklySummary.bestStreak === 1 ? 'day' : 'days'}
+            {weeklySummary.currentStreak}
+            <Text style={styles.kpiUnit}>
+              {' '}
+              {weeklySummary.currentStreak === 1 ? 'day' : 'days'}
+            </Text>
           </Text>
-          <Text style={styles.kpiLabel}>Best Streak</Text>
         </View>
 
         <View style={styles.kpiCard}>
-          <View style={styles.kpiIconWrap}>
-            <Ionicons name="water-outline" size={20} color={theme.oceanDeep} />
+          <View style={styles.kpiTopRow}>
+            <Text style={styles.kpiLabel}>BEST STREAK</Text>
+            <Ionicons name="trophy-outline" size={16} color={theme.textMuted} />
+          </View>
+          <Text style={styles.kpiValue}>
+            {weeklySummary.bestStreak}
+            <Text style={styles.kpiUnit}>
+              {' '}
+              {weeklySummary.bestStreak === 1 ? 'day' : 'days'}
+            </Text>
+          </Text>
+        </View>
+
+        <View style={styles.kpiCard}>
+          <View style={styles.kpiTopRow}>
+            <Text style={styles.kpiLabel}>7-DAY AVG</Text>
+            <Ionicons
+              name="water-outline"
+              size={16}
+              color={theme.oceanPrimary}
+            />
           </View>
           <Text style={styles.kpiValue}>
             {formatVolume(weeklySummary.weeklyAverageMl, unit)}
           </Text>
-          <Text style={styles.kpiLabel}>7-Day Daily Avg</Text>
         </View>
 
         <View style={styles.kpiCard}>
-          <View style={[styles.kpiIconWrap, { backgroundColor: theme.tealSoft }]}>
-            <Ionicons name="checkmark-done" size={20} color={theme.teal} />
+          <View style={styles.kpiTopRow}>
+            <Text style={styles.kpiLabel}>GOALS MET</Text>
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={16}
+              color={theme.success}
+            />
           </View>
           <Text style={styles.kpiValue}>
-            {weeklySummary.goalDaysThisWeek} / 7
+            {weeklySummary.goalDaysThisWeek}
+            <Text style={styles.kpiUnit}> / 7</Text>
           </Text>
-          <Text style={styles.kpiLabel}>Goals Met</Text>
         </View>
       </View>
 
@@ -172,21 +185,23 @@ const createStyles = (theme: ThemeColors) =>
     },
     content: {
       padding: SPACING.lg,
-      gap: 18,
+      gap: 20,
       paddingBottom: 36,
     },
     header: {
-      gap: 4,
+      gap: 2,
+    },
+    eyebrow: {
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 0.9,
+      color: theme.textMuted,
     },
     title: {
-      fontSize: 24,
+      fontSize: 28,
       fontWeight: '800',
       color: theme.textPrimary,
-      letterSpacing: -0.4,
-    },
-    subtitle: {
-      fontSize: 13,
-      color: theme.textSecondary,
+      letterSpacing: -0.7,
     },
     kpiGrid: {
       flexDirection: 'row',
@@ -194,58 +209,38 @@ const createStyles = (theme: ThemeColors) =>
       gap: 10,
     },
     kpiCard: {
-      width: '48.3%',
+      width: '48.2%',
       flexGrow: 1,
       backgroundColor: theme.surface,
       borderRadius: RADII.lg,
       borderWidth: 1,
       borderColor: theme.border,
-      padding: 15,
-      gap: 6,
+      paddingVertical: 15,
+      paddingHorizontal: 15,
+      gap: 10,
     },
-    kpiCardPrimary: {
-      backgroundColor: theme.isDark ? '#0369A1' : theme.oceanPrimary,
-      borderColor: theme.isDark ? '#0EA5E9' : theme.oceanDeep,
-    },
-    kpiIconWrap: {
-      width: 34,
-      height: 34,
-      borderRadius: 11,
-      backgroundColor: theme.surfaceTint,
+    kpiTopRow: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 2,
-    },
-    kpiIconWrapPrimary: {
-      width: 34,
-      height: 34,
-      borderRadius: 11,
-      backgroundColor: 'rgba(255,255,255,0.2)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 2,
+      justifyContent: 'space-between',
     },
     kpiValue: {
-      fontSize: 20,
+      fontSize: 24,
       fontWeight: '800',
+      letterSpacing: -0.6,
       color: theme.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    kpiValueLight: {
-      fontSize: 20,
-      fontWeight: '800',
-      color: '#FFFFFF',
-      fontVariant: ['tabular-nums'],
-    },
-    kpiLabel: {
-      fontSize: 12,
+    kpiUnit: {
+      fontSize: 14,
       fontWeight: '600',
       color: theme.textSecondary,
     },
-    kpiLabelLight: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: 'rgba(255,255,255,0.88)',
+    kpiLabel: {
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 0.5,
+      color: theme.textMuted,
     },
     dayCard: {
       backgroundColor: theme.surface,

@@ -60,8 +60,8 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
   const percent = Math.round((currentMl / safeGoal) * 100);
   const remainingMl = Math.max(0, safeGoal - currentMl);
 
-  const ringStroke = 8;
-  const ringGap = 8;
+  const ringStroke = 6;
+  const ringGap = 10;
   const innerSize = size - (ringStroke + ringGap) * 2;
   const radius = (size - ringStroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -75,7 +75,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
     const frontLoop = Animated.loop(
       Animated.timing(waveShiftFront, {
         toValue: 1,
-        duration: 3400,
+        duration: 3600,
         easing: Easing.linear,
         useNativeDriver: true,
       })
@@ -83,7 +83,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
     const backLoop = Animated.loop(
       Animated.timing(waveShiftBack, {
         toValue: 1,
-        duration: 5000,
+        duration: 5400,
         easing: Easing.linear,
         useNativeDriver: true,
       })
@@ -123,16 +123,16 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
     outputRange: [innerSize - 6, -18],
   });
 
-  const frontPath = buildSeamlessWavePath(innerSize, waveHeight, 8, 16, 0);
+  const frontPath = buildSeamlessWavePath(innerSize, waveHeight, 7, 16, 0);
   const backPath = buildSeamlessWavePath(
     innerSize,
     waveHeight,
-    7,
+    6,
     14,
     Math.PI * 0.75
   );
 
-  const isWaveBehindCenter = clampedRatio >= 0.56;
+  const isWaveBehindCenter = clampedRatio >= 0.52;
   const useLightReadout = isWaveBehindCenter || theme.isDark;
 
   return (
@@ -148,7 +148,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={theme.surfaceTint}
+          stroke={theme.border}
           strokeWidth={ringStroke}
           fill="none"
         />
@@ -195,7 +195,7 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
             <Path
               d={backPath}
               fill={theme.isDark ? '#38BDF8' : theme.seafoam}
-              opacity={theme.isDark ? 0.35 : 0.55}
+              opacity={theme.isDark ? 0.3 : 0.45}
             />
           </Svg>
         </Animated.View>
@@ -219,17 +219,17 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
               <SvgLinearGradient id="waterFill" x1="0%" y1="0%" x2="0%" y2="100%">
                 <Stop
                   offset="0%"
-                  stopColor={theme.isDark ? '#38BDF8' : theme.aqua}
-                  stopOpacity="0.9"
+                  stopColor={theme.isDark ? '#38A8FF' : theme.aqua}
+                  stopOpacity="0.92"
                 />
                 <Stop
                   offset="55%"
-                  stopColor={theme.isDark ? '#0284C7' : theme.cerulean}
-                  stopOpacity="0.96"
+                  stopColor={theme.isDark ? '#0B7FE0' : theme.oceanPrimary}
+                  stopOpacity="0.97"
                 />
                 <Stop
                   offset="100%"
-                  stopColor={theme.isDark ? '#075985' : theme.oceanDeep}
+                  stopColor={theme.isDark ? '#064E8A' : theme.oceanDeep}
                   stopOpacity="1"
                 />
               </SvgLinearGradient>
@@ -239,54 +239,45 @@ export const WaterWaveGauge: React.FC<WaterWaveGaugeProps> = ({
         </Animated.View>
 
         <View style={styles.centerContent}>
-          <View
+          <Text
             style={[
-              styles.readoutBackdrop,
-              isWaveBehindCenter && styles.readoutBackdropOverWater,
+              styles.percentText,
+              useLightReadout && styles.textLight,
+              isWaveBehindCenter && styles.textOverWaterShadow,
             ]}
           >
+            {percent}%
+          </Text>
+          <Text
+            style={[
+              styles.volumePrimary,
+              useLightReadout && styles.textLight,
+              isWaveBehindCenter && styles.textOverWaterShadow,
+            ]}
+          >
+            {formatVolume(currentMl, unit)}
             <Text
               style={[
-                styles.percentText,
-                useLightReadout && styles.textLight,
-              ]}
-            >
-              {percent}%
-            </Text>
-            <Text
-              style={[
-                styles.volumePrimary,
-                useLightReadout && styles.textLight,
-              ]}
-            >
-              {formatVolume(currentMl, unit)}
-            </Text>
-            <Text
-              style={[
-                styles.volumeGoal,
+                styles.volumeGoalInline,
                 useLightReadout && styles.textLightSubtle,
               ]}
             >
-              of {formatVolume(safeGoal, unit)}
+              {' '}
+              / {formatVolume(safeGoal, unit)}
             </Text>
-            <View
-              style={[
-                styles.remainingPill,
-                remainingMl === 0 && styles.goalDonePill,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.remainingText,
-                  remainingMl === 0 && styles.goalDoneText,
-                ]}
-              >
-                {remainingMl === 0
-                  ? 'Goal reached'
-                  : `${formatVolume(remainingMl, unit)} left`}
-              </Text>
-            </View>
-          </View>
+          </Text>
+          <Text
+            style={[
+              styles.remainingCaption,
+              remainingMl === 0 && !isWaveBehindCenter && styles.goalDoneCaption,
+              useLightReadout && styles.textLightSubtle,
+              isWaveBehindCenter && styles.textOverWaterShadow,
+            ]}
+          >
+            {remainingMl === 0
+              ? 'Daily goal reached'
+              : `${formatVolume(remainingMl, unit)} remaining`}
+          </Text>
         </View>
       </View>
     </View>
@@ -303,15 +294,15 @@ const createStyles = (theme: ThemeColors) =>
     vessel: {
       backgroundColor: theme.vesselBg,
       overflow: 'hidden',
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: theme.vesselBorder,
       alignItems: 'center',
       justifyContent: 'center',
-      shadowColor: theme.oceanPrimary,
+      shadowColor: '#000000',
       shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: theme.isDark ? 0.25 : 0.12,
-      shadowRadius: 20,
-      elevation: 5,
+      shadowOpacity: theme.isDark ? 0.35 : 0.06,
+      shadowRadius: 24,
+      elevation: 4,
     },
     waveLayer: {
       position: 'absolute',
@@ -321,62 +312,47 @@ const createStyles = (theme: ThemeColors) =>
     centerContent: {
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 14,
-    },
-    readoutBackdrop: {
-      alignItems: 'center',
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 20,
-      backgroundColor: theme.readoutBg,
-    },
-    readoutBackdropOverWater: {
-      backgroundColor: theme.readoutOverWaterBg,
+      paddingHorizontal: 16,
     },
     percentText: {
-      fontSize: 40,
-      fontWeight: '700',
+      fontSize: 48,
+      fontWeight: '800',
       color: theme.textPrimary,
-      letterSpacing: -1,
+      letterSpacing: -2,
+      lineHeight: 52,
       fontVariant: ['tabular-nums'],
     },
     volumePrimary: {
-      fontSize: 16,
+      fontSize: 15,
       fontWeight: '700',
-      color: theme.oceanDeep,
-      marginTop: 1,
+      color: theme.textPrimary,
+      marginTop: 2,
       fontVariant: ['tabular-nums'],
     },
-    volumeGoal: {
-      fontSize: 12,
+    volumeGoalInline: {
+      fontSize: 13,
       fontWeight: '500',
       color: theme.textSecondary,
-      marginTop: 1,
+    },
+    remainingCaption: {
+      marginTop: 8,
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textMuted,
       fontVariant: ['tabular-nums'],
+    },
+    goalDoneCaption: {
+      color: theme.success,
     },
     textLight: {
       color: '#FFFFFF',
     },
     textLightSubtle: {
-      color: 'rgba(240, 248, 255, 0.88)',
+      color: 'rgba(240, 248, 255, 0.86)',
     },
-    remainingPill: {
-      marginTop: 8,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 999,
-      backgroundColor: theme.surfaceTint,
-    },
-    remainingText: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: theme.oceanDeep,
-      fontVariant: ['tabular-nums'],
-    },
-    goalDonePill: {
-      backgroundColor: theme.successSoft,
-    },
-    goalDoneText: {
-      color: theme.success,
+    textOverWaterShadow: {
+      textShadowColor: 'rgba(0, 38, 77, 0.32)',
+      textShadowOffset: { width: 0, height: 1 },
+      textShadowRadius: 6,
     },
   });
