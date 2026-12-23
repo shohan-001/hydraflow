@@ -106,24 +106,50 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   const [lastSync, setLastSync] = useState<SyncNotificationResult | null>(null);
 
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Initial load from AsyncStorage + notification setup
   useEffect(() => {
     let active = true;
     (async () => {
-      const [loaded, status] = await Promise.all([
-        loadHydrationState(),
-        getNotificationPermissionStatus(),
-      ]);
-      await configureNotifications(
-        loaded.reminders.quickActionMl,
-        loaded.profile.unit
-      );
-      if (!active) return;
-      setState(loaded);
-      setPermissionStatus(status);
-      setIsLoaded(true);
+      let loaded = createDefaultState();
+      let status: PermissionStatus = 'unsupported';
+
+      try {
+        loaded = await loadHydrationState();
+      } catch (error) {
+        console.warn('[HydraFlow] Failed to load hydration state:', error);
+      }
+
+      try {
+        status = await getNotificationPermissionStatus();
+      } catch (error) {
+        console.warn(
+          '[HydraFlow] Failed to check notification permission status:',
+          error
+        );
+        status = 'unsupported';
+      }
+
+      try {
+        await configureNotifications(
+          loaded.reminders.quickActionMl,
+          loaded.profile.unit
+        );
+      } catch (error) {
+        console.warn(
+          '[HydraFlow] Failed to configure notifications at startup:',
+          error
+        );
+      } finally {
+        if (active) {
+          setState(loaded);
+          setPermissionStatus(status);
+          setIsLoaded(true);
+        }
+      }
     })();
     return () => {
       active = false;
@@ -143,10 +169,21 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!isLoaded) return;
     let cancelled = false;
     (async () => {
-      await saveHydrationState(state);
-      const syncResult = await syncHydrationNotifications(state, new Date());
-      if (!cancelled) {
-        setLastSync(syncResult);
+      try {
+        await saveHydrationState(state);
+      } catch (error) {
+        console.warn('[HydraFlow] Failed to save hydration state:', error);
+      }
+      try {
+        const syncResult = await syncHydrationNotifications(state, new Date());
+        if (!cancelled) {
+          setLastSync(syncResult);
+        }
+      } catch (error) {
+        console.warn(
+          '[HydraFlow] Failed to sync hydration notifications:',
+          error
+        );
       }
     })();
     return () => {
@@ -175,24 +212,38 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   // Handle interactive notification actions (Quick-log configured cup / Snooze 15m)
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    const sub = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        const actionId = response.actionIdentifier;
-        if (actionId === ACTION_LOG_QUICK) {
-          addDrink(
-            stateRef.current.reminders.quickActionMl,
-            'Quick Notification'
-          );
-        } else if (actionId === ACTION_SNOOZE_15) {
-          scheduleSnoozeReminder(
-            stateRef.current.reminders.soundEnabled,
-            stateRef.current.reminders.quickActionMl,
-            stateRef.current.profile.unit
-          ).catch(() => {});
+    let sub: Notifications.EventSubscription | null = null;
+    try {
+      sub = Notifications.addNotificationResponseReceivedListener(
+        (response) => {
+          const actionId = response.actionIdentifier;
+          if (actionId === ACTION_LOG_QUICK) {
+            addDrink(
+              stateRef.current.reminders.quickActionMl,
+              'Quick Notification'
+            );
+          } else if (actionId === ACTION_SNOOZE_15) {
+            scheduleSnoozeReminder(
+              stateRef.current.reminders.soundEnabled,
+              stateRef.current.reminders.quickActionMl,
+              stateRef.current.profile.unit
+            ).catch(() => {});
+          }
         }
+      );
+    } catch (error) {
+      console.warn(
+        '[HydraFlow] Failed to register notification response listener:',
+        error
+      );
+    }
+    return () => {
+      try {
+        sub?.remove();
+      } catch {
+        // Ignore cleanup errors on unsupported runtimes
       }
-    );
-    return () => sub.remove();
+    };
   }, [addDrink]);
 
   const deleteDrink = useCallback((id: string) => {
@@ -381,26 +432,37 @@ export const HydrationProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const enableNotifications = useCallback(async () => {
-    const granted = await requestNotificationPermission(
-      stateRef.current.reminders.quickActionMl,
-      stateRef.current.profile.unit
-    );
-    const status = await getNotificationPermissionStatus();
-    setPermissionStatus(status);
-    if (granted) {
-      setState((prev) => ({
-        ...prev,
-        reminders: { ...prev.reminders, enabled: true },
-      }));
+    try {
+      const granted = await requestNotificationPermission(
+        stateRef.current.reminders.quickActionMl,
+        stateRef.current.profile.unit
+      );
+      const status = await getNotificationPermissionStatus();
+      setPermissionStatus(status);
+      if (granted) {
+        setState((prev) => ({
+          ...prev,
+          reminders: { ...prev.reminders, enabled: true },
+        }));
+      }
+      return granted;
+    } catch (error) {
+      console.warn('[HydraFlow] Failed to enable notifications:', error);
+      setPermissionStatus('unsupported');
+      return false;
     }
-    return granted;
   }, []);
 
   const sendTestReminder = useCallback(async () => {
-    const sent = await sendTestHydrationNotification(stateRef.current);
-    const status = await getNotificationPermissionStatus();
-    setPermissionStatus(status);
-    return sent;
+    try {
+      const sent = await sendTestHydrationNotification(stateRef.current);
+      const status = await getNotificationPermissionStatus();
+      setPermissionStatus(status);
+      return sent;
+    } catch (error) {
+      console.warn('[HydraFlow] Failed to send test reminder:', error);
+      return false;
+    }
   }, []);
 
   const todayKey = useMemo(() => getLocalDateKey(now), [now]);
